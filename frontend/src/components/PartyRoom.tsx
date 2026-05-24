@@ -171,9 +171,7 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
   const [playersState, setPlayersState] = useState<PlayerState[]>([]);
   const playersStateRef = useRef<PlayerState[]>([]);
 
-  // Paired companion mics
-  const [pairedMics, setPairedMics] = useState<string[]>([]);
-  const pairedMicsRef = useRef<string[]>([]);
+
 
   const membersRef = useRef<{ [channelName: string]: Member }>({});
   const songsRef = useRef<SongItem[]>([]);
@@ -192,9 +190,7 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
     playersStateRef.current = playersState;
   }, [playersState]);
 
-  useEffect(() => {
-    pairedMicsRef.current = pairedMics;
-  }, [pairedMics]);
+
 
   useEffect(() => {
     membersRef.current = members;
@@ -280,7 +276,7 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
     }
 
     const numParts = lobbySongParts.length;
-    const isLocalActive = playOnTVRef.current || pairedMicsRef.current.length > 0;
+    const isLocalActive = playOnTVRef.current;
 
     setLobbyAssignments((prev) => {
       const updated = { ...prev };
@@ -514,26 +510,11 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
           break;
         case 'micPitch':
           // Paired companion phone mic sends a MIDI pitch value
-          // We map this mic client's target channel, or if it is our companion, it targets us
-          handleCompanionMicPitch(data.origin || '', data.target || '', data.note, data.time || 0);
-          break;
-        case 'micPaired':
-          if (data.origin) {
-            setPairedMics((prev) => {
-              if (prev.includes(data.origin)) return prev;
-              return [...prev, data.origin];
-            });
-          }
-          break;
-        case 'micDisconnected':
-          if (data.origin) {
-            setPairedMics((prev) => prev.filter((ch) => ch !== data.origin));
-          }
+          handleCompanionMicPitch(data.origin || '', data.note, data.time || 0);
           break;
         case 'selectPart': {
           // A phone player has chosen a part; update the player whose channel matches
-          const isPaired = pairedMicsRef.current.includes(data.origin || data.target);
-          const targetChannel = isPaired ? myChannelRef.current : (data.channel || data.origin);
+          const targetChannel = data.channel || data.origin;
           if (targetChannel) {
             setLobbyAssignments((prev) => ({
               ...prev,
@@ -680,7 +661,7 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
 
       // Construct Player states based on connected members
       // Include the TV host if they are playing or have companion mics
-      const isLocalActive = playOnTVRef.current || pairedMicsRef.current.length > 0;
+      const isLocalActive = playOnTVRef.current;
       const activePlayers: PlayerState[] = [];
 
       const getAssignedPart = (ch: string, idx: number) => {
@@ -938,17 +919,15 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
   };
 
   // Handle companion mic pitch streaming to screen
-  const handleCompanionMicPitch = (origin: string, target: string, noteNumber: number, timeMs: number) => {
+  const handleCompanionMicPitch = (origin: string, noteNumber: number, timeMs: number) => {
     if (!isPlayingRef.current || !activeSongRef.current) return;
 
     const currentBeat = activeSongRef.current.msToBeats(timeMs);
     if (currentBeat < 0) return;
 
-    const targetChannel = target || origin;
-
     setPlayersState((prev) =>
       prev.map((player) => {
-        if (player.channel === targetChannel) {
+        if (player.channel === origin) {
           const exists = player.notes.some((n) => n.time === currentBeat);
           if (exists) return player;
           const updatedNotes = [...player.notes, { time: currentBeat, note: noteNumber }];
@@ -957,7 +936,7 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
           // Broadcast this matched note to other screens in the room
           socketRef.current?.send(JSON.stringify({
             action: 'sangNotes',
-            channel: targetChannel,
+            channel: origin,
             notes: [{ time: currentBeat, note: noteNumber }]
           }));
 

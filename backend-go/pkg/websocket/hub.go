@@ -23,7 +23,6 @@ type Client struct {
 	IsMic         bool
 	IsPlayer      bool   // True if this client represents an active player/singer
 	IsDisplay     bool   // True if this client is a display (Con Mode host)
-	TargetChannel string // For phone companion mics
 	IsReady       bool   // True if the player is ready to sing
 	LoadProgress  int    // Song loading progress percentage (0-100)
 	Difficulty    string // Easy, normal, hard

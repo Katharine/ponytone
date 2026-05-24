@@ -27,7 +27,7 @@ func HandleWebSocket(c *websocket.Conn) {
 	nick := c.Query("nick")
 	isMic := c.Query("mic") == "true"
 	isDisplay := c.Query("display") == "true"
-	targetChan := c.Query("target")
+
 
 	// Generate a unique channel name for this client
 	channelName := fmt.Sprintf("client-%s", generateSecureRandomString(12))
@@ -58,16 +58,15 @@ func HandleWebSocket(c *websocket.Conn) {
 	memberID := getNextMemberID()
 
 	client := &Client{
-		Conn:          c,
-		ChannelName:   channelName,
-		Nick:          nick,
-		PartyID:       partyID,
-		IsMic:         isMic,
-		IsPlayer:      !isMic && !isDisplay, // Set IsPlayer to true if not a mic and not a display
-		IsDisplay:     isDisplay,
-		TargetChannel: targetChan,
-		MemberID:      memberID,
-		Difficulty:    "normal",
+		Conn:        c,
+		ChannelName: channelName,
+		Nick:        nick,
+		PartyID:     partyID,
+		IsMic:       isMic,
+		IsPlayer:    !isMic && !isDisplay, // Set IsPlayer to true if not a mic and not a display
+		IsDisplay:   isDisplay,
+		MemberID:    memberID,
+		Difficulty:  "normal",
 	}
 
 	// 1. If not a mic and not a display, write connection record to database
@@ -115,17 +114,7 @@ func HandleWebSocket(c *websocket.Conn) {
 			checkAndTriggerGameStart(room, partyID)
 		}
 
-		if client.TargetChannel != "" {
-			room.Mu.RLock()
-			targetClient, ok := room.Clients[client.TargetChannel]
-			room.Mu.RUnlock()
-			if ok {
-				targetClient.Send(WSMessage{
-					Action: "micDisconnected",
-					Origin: channelName,
-				})
-			}
-		}
+
 
 		if empty {
 			GlobalHub.RemoveRoom(partyID)
@@ -205,18 +194,10 @@ func HandleWebSocket(c *websocket.Conn) {
 			isGameStarted := room.GameStarted
 			room.Mu.Unlock()
 			if !isGameStarted {
-				targetClient := client
-				if client.IsMic && client.TargetChannel != "" {
-					room.Mu.RLock()
-					if tc, ok := room.Clients[client.TargetChannel]; ok {
-						targetClient = tc
-					}
-					room.Mu.RUnlock()
-				}
 				room.Mu.Lock()
 				// Validate difficulty value
 				if wsMsg.Difficulty == "easy" || wsMsg.Difficulty == "normal" || wsMsg.Difficulty == "hard" {
-					targetClient.Difficulty = wsMsg.Difficulty
+					client.Difficulty = wsMsg.Difficulty
 				}
 				room.Mu.Unlock()
 
@@ -282,51 +263,7 @@ func HandleWebSocket(c *websocket.Conn) {
 			broadcastReadyStates(room)
 			checkAndTriggerGameStart(room, partyID)
 
-		case "pairMic":
-			client.TargetChannel = wsMsg.Target
-			client.IsPlayer = false // Mics that are paired are not independent players
 
-			// Send pairing confirmation to the mic
-			client.Send(WSMessage{
-				Action: "micPaired",
-				Target: client.TargetChannel,
-			})
-
-			room.Mu.Lock()
-			currentPartNamesForPair := room.PartNames
-			room.Mu.Unlock()
-			if len(currentPartNamesForPair) > 0 {
-				client.Send(WSMessage{
-					Action:    "lobbySongParts",
-					PartNames: currentPartNamesForPair,
-				})
-			}
-
-
-			// Also notify the target client that a mic has paired with them
-			room.Mu.RLock()
-			targetClient, ok := room.Clients[client.TargetChannel]
-			room.Mu.RUnlock()
-			if ok {
-				targetClient.Send(WSMessage{
-					Action: "micPaired",
-					Origin: channelName,
-				})
-			}
-
-		case "relay":
-			// Direct message relay (e.g. ICE signaling for audio stream)
-			room.Mu.RLock()
-			targetClient, ok := room.Clients[wsMsg.Target]
-			room.Mu.RUnlock()
-
-			if ok {
-				targetClient.Send(WSMessage{
-					Action: "relay",
-					Origin: channelName,
-					Message: wsMsg.Message,
-				})
-			}
 
 		case "addToQueue":
 			// Check if already in queue
@@ -408,13 +345,7 @@ func HandleWebSocket(c *websocket.Conn) {
 
 		case "readyToGo":
 			room.Mu.Lock()
-			targetClient := client
-			if client.IsMic && client.TargetChannel != "" {
-				if tc, ok := room.Clients[client.TargetChannel]; ok {
-					targetClient = tc
-				}
-			}
-			targetClient.IsReady = wsMsg.Ready
+			client.IsReady = wsMsg.Ready
 			room.Mu.Unlock()
 
 			broadcastReadyStates(room)
@@ -454,19 +385,8 @@ func HandleWebSocket(c *websocket.Conn) {
 			client.LoadProgress = 100
 			room.Mu.Unlock()
 
-			// Relay trackLoaded message to all other participants so phones can configure duet choices
 			wsMsg.Origin = channelName
-			wsMsg.Target = client.TargetChannel
-			if isMic && client.TargetChannel != "" {
-				room.Mu.RLock()
-				primaryClient, ok := room.Clients[client.TargetChannel]
-				room.Mu.RUnlock()
-				if ok {
-					primaryClient.Send(wsMsg)
-				}
-			} else {
-				room.BroadcastOthers(channelName, wsMsg)
-			}
+			room.BroadcastOthers(channelName, wsMsg)
 
 			checkAndStartGame(room)
 
@@ -477,28 +397,14 @@ func HandleWebSocket(c *websocket.Conn) {
 			}
 			targetChan := wsMsg.Channel
 			if targetChan == "" {
-				if client.IsMic && client.TargetChannel != "" {
-					targetChan = client.TargetChannel
-				} else {
-					targetChan = channelName
-				}
+				targetChan = channelName
 			}
 			room.Assignments[targetChan] = wsMsg.Part
 			room.Mu.Unlock()
 
 			// Broadcast/relay selectPart to other room participants
 			wsMsg.Origin = channelName
-			wsMsg.Target = client.TargetChannel
-			if isMic && client.TargetChannel != "" {
-				room.Mu.RLock()
-				primaryClient, ok := room.Clients[client.TargetChannel]
-				room.Mu.RUnlock()
-				if ok {
-					primaryClient.Send(wsMsg)
-				}
-			} else {
-				room.BroadcastOthers(channelName, wsMsg)
-			}
+			room.BroadcastOthers(channelName, wsMsg)
 
 		case "lobbySongParts":
 			room.Mu.Lock()
@@ -514,19 +420,8 @@ func HandleWebSocket(c *websocket.Conn) {
 
 		case "sangNotes", "micPitch":
 			// Broadcast gameplay and pitch data to other room participants
-			// If companion mic, it might target the primary browser screen instead
 			wsMsg.Origin = channelName
-			wsMsg.Target = client.TargetChannel
-			if isMic && client.TargetChannel != "" {
-				room.Mu.RLock()
-				primaryClient, ok := room.Clients[client.TargetChannel]
-				room.Mu.RUnlock()
-				if ok {
-					primaryClient.Send(wsMsg)
-				}
-			} else {
-				room.BroadcastOthers(channelName, wsMsg)
-			}
+			room.BroadcastOthers(channelName, wsMsg)
 		}
 	}
 }

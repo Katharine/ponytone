@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useAudioEngine, type DetectedNote } from '../hooks/useAudioEngine';
-import { Mic, MicOff, Wifi, WifiOff, Smartphone, User, Link, Check } from 'lucide-react';
+import { Mic, MicOff, Wifi, WifiOff, Smartphone, User } from 'lucide-react';
 import { syncTime, fixedTimestamp, suspendSync, handleNtpPong } from '../utils/ntp';
 
 const FONT = 'Ubuntu, sans-serif';
@@ -20,13 +20,11 @@ interface Member {
 export const CompanionMic: React.FC<CompanionMicProps> = ({ partyId }) => {
   const [status, setStatus] = useState<'connecting' | 'connected' | 'disconnected'>('disconnected');
   
-  // Registration and pairing states
+  // Registration states
   const [members, setMembers] = useState<{ [channelName: string]: Member }>({});
   const [nicknameInput, setNicknameInput] = useState('');
   const [isRegistered, setIsRegistered] = useState(false);
-  const [isPaired, setIsPaired] = useState(false);
-  const [pairedTargetChannel, setPairedTargetChannel] = useState<string>('');
-  const [registeredNick, setRegisteredNick] = useState('');
+  const [registeredNick, setRegisteredNick] = useState<string>('');
   const [isPlaying, setIsPlaying] = useState(false);
 
   // Ready Check & Sync Load States
@@ -45,10 +43,6 @@ export const CompanionMic: React.FC<CompanionMicProps> = ({ partyId }) => {
   const socketRef = useRef<WebSocket | null>(null);
   const serverStartTimestampRef = useRef<number>(0);
   const myChannelRef = useRef<string>('');
-
-  // Parse target channel from URL query string if present
-  const queryParams = new URLSearchParams(window.location.search);
-  const initialTarget = queryParams.get('target') || '';
 
   const handlePitch = (note: DetectedNote) => {
     if (note.number !== null && socketRef.current?.readyState === WebSocket.OPEN) {
@@ -69,25 +63,15 @@ export const CompanionMic: React.FC<CompanionMicProps> = ({ partyId }) => {
   const { isActive, start: startAudioEngine, stop: stopAudioEngine } = useAudioEngine(handlePitch);
 
   const isRegisteredRef = useRef(isRegistered);
-  const isPairedRef = useRef(isPaired);
   const registeredNickRef = useRef(registeredNick);
-  const pairedTargetChannelRef = useRef(pairedTargetChannel);
 
   useEffect(() => {
     isRegisteredRef.current = isRegistered;
   }, [isRegistered]);
 
   useEffect(() => {
-    isPairedRef.current = isPaired;
-  }, [isPaired]);
-
-  useEffect(() => {
     registeredNickRef.current = registeredNick;
   }, [registeredNick]);
-
-  useEffect(() => {
-    pairedTargetChannelRef.current = pairedTargetChannel;
-  }, [pairedTargetChannel]);
 
   useEffect(() => {
     fetch('/api/tracklist')
@@ -140,12 +124,6 @@ export const CompanionMic: React.FC<CompanionMicProps> = ({ partyId }) => {
             action: 'registerPlayer',
             nick: registeredNickRef.current,
           }));
-        } else if (isPairedRef.current && pairedTargetChannelRef.current) {
-          console.log(`Re-pairing microphone to target channel: ${pairedTargetChannelRef.current}`);
-          ws.send(JSON.stringify({
-            action: 'pairMic',
-            target: pairedTargetChannelRef.current,
-          }));
         }
       };
 
@@ -173,13 +151,7 @@ export const CompanionMic: React.FC<CompanionMicProps> = ({ partyId }) => {
               return updated;
             });
             break;
-          case 'micPaired':
-            if (data.target) {
-              setIsPaired(true);
-              setIsRegistered(false);
-              setPairedTargetChannel(data.target);
-            }
-            break;
+
           case 'readyCheckUpdate':
             setPlayersReadyState(data.readyStates || {});
             break;
@@ -198,10 +170,8 @@ export const CompanionMic: React.FC<CompanionMicProps> = ({ partyId }) => {
             setDuetPartNames(partNames);
             
             const myCh = myChannelRef.current;
-            const pairedCh = pairedTargetChannelRef.current;
-            const effectiveChannel = isRegisteredRef.current ? myCh : (isPairedRef.current ? pairedCh : '');
-            if (effectiveChannel && data.assignments && data.assignments[effectiveChannel] !== undefined) {
-              setSelectedPartIndex(data.assignments[effectiveChannel]);
+            if (myCh && data.assignments && data.assignments[myCh] !== undefined) {
+              setSelectedPartIndex(data.assignments[myCh]);
             }
             break;
           }
@@ -211,9 +181,8 @@ export const CompanionMic: React.FC<CompanionMicProps> = ({ partyId }) => {
             break;
           case 'selectPart': {
             const myCh = myChannelRef.current;
-            const pairedCh = pairedTargetChannelRef.current;
             const targetCh = data.channel || data.target;
-            if (targetCh === myCh || (isPairedRef.current && targetCh === pairedCh)) {
+            if (targetCh === myCh) {
               setSelectedPartIndex(data.part);
             }
             break;
@@ -226,10 +195,8 @@ export const CompanionMic: React.FC<CompanionMicProps> = ({ partyId }) => {
             
             // Determine our assigned part name
             const myCh = myChannelRef.current;
-            const pairedCh = pairedTargetChannelRef.current;
-            const effectiveChannel = isRegisteredRef.current ? myCh : (isPairedRef.current ? pairedCh : '');
-            if (effectiveChannel && data.assignments && data.assignments[effectiveChannel]) {
-              setAssignedPartName(data.assignments[effectiveChannel].partName);
+            if (myCh && data.assignments && data.assignments[myCh]) {
+              setAssignedPartName(data.assignments[myCh].partName);
             } else {
               setAssignedPartName('');
             }
@@ -282,7 +249,7 @@ export const CompanionMic: React.FC<CompanionMicProps> = ({ partyId }) => {
       document.documentElement.classList.remove('mic-page-html');
       document.body.classList.remove('mic-page-body');
     };
-  }, [partyId, initialTarget]);
+  }, [partyId]);
 
 
 
@@ -294,16 +261,6 @@ export const CompanionMic: React.FC<CompanionMicProps> = ({ partyId }) => {
     }));
     setRegisteredNick(nicknameInput.trim());
     setIsRegistered(true);
-    setIsPaired(false);
-    window.history.replaceState({}, document.title, window.location.pathname);
-  };
-
-  const handlePair = (targetChannel: string) => {
-    if (!socketRef.current) return;
-    socketRef.current.send(JSON.stringify({
-      action: 'pairMic',
-      target: targetChannel,
-    }));
     window.history.replaceState({}, document.title, window.location.pathname);
   };
 
@@ -315,14 +272,7 @@ export const CompanionMic: React.FC<CompanionMicProps> = ({ partyId }) => {
     }
   };
 
-  const getPairedPlayerName = () => {
-    if (pairedTargetChannel && members[pairedTargetChannel]) {
-      return members[pairedTargetChannel].nick;
-    }
-    return 'Lobby Player';
-  };
-
-  const showSetupScreen = !isRegistered && !isPaired;
+  const showSetupScreen = !isRegistered;
 
   return (
     <div className="mobile-app-container" style={{
@@ -451,74 +401,7 @@ export const CompanionMic: React.FC<CompanionMicProps> = ({ partyId }) => {
             </div>
           </div>
 
-          <div style={{
-            height: '1px',
-            background: 'linear-gradient(to right, transparent, rgba(255, 255, 255, 0.1), transparent)',
-            margin: '24px 0'
-          }} />
 
-          {/* Pair with Player List */}
-          <div>
-            <h3 style={{ margin: '0 0 16px 0', fontSize: '18px', display: 'flex', alignItems: 'center', gap: '8px', color: '#c084fc' }}>
-              <Link size={18} /> Pair with Existing Singer
-            </h3>
-            <p style={{ fontSize: '13px', color: '#a1a1aa', margin: '-8px 0 16px 0' }}>
-              Use your phone as a microphone for a player already on the TV screen.
-            </p>
-            
-            {Object.keys(members).length === 0 ? (
-              <div style={{ textAlign: 'center', padding: '16px', color: '#71717a', fontSize: '14px' }}>
-                No active players in lobby.
-              </div>
-            ) : (
-              <div className="singer-pair-list" style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '180px', overflowY: 'auto' }}>
-                {Object.entries(members)
-                  .sort(([chA], [chB]) => {
-                    if (chA === initialTarget) return -1;
-                    if (chB === initialTarget) return 1;
-                    return 0;
-                  })
-                  .map(([channel, member]) => {
-                    const isQueryTarget = channel === initialTarget;
-                    return (
-                      <button
-                        key={channel}
-                        onClick={() => handlePair(channel)}
-                        disabled={status !== 'connected'}
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          padding: '12px 16px',
-                          borderRadius: '12px',
-                          border: isQueryTarget ? '1px solid rgba(192, 132, 252, 0.5)' : '1px solid rgba(255, 255, 255, 0.05)',
-                          background: isQueryTarget ? 'rgba(192, 132, 252, 0.1)' : 'rgba(255, 255, 255, 0.02)',
-                          color: '#fff',
-                          cursor: status === 'connected' ? 'pointer' : 'not-allowed',
-                          textAlign: 'left',
-                          transition: 'background 0.2s',
-                          fontFamily: FONT
-                        }}
-                        onMouseEnter={(e) => {
-                          if (status === 'connected') e.currentTarget.style.background = 'rgba(255, 255, 255, 0.06)';
-                        }}
-                        onMouseLeave={(e) => {
-                          if (status === 'connected') e.currentTarget.style.background = isQueryTarget ? 'rgba(192, 132, 252, 0.1)' : 'rgba(255, 255, 255, 0.02)';
-                        }}
-                      >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                          <div style={{ width: '10px', height: '10px', borderRadius: '50%', backgroundColor: member.colour }} />
-                          <span style={{ fontWeight: '500', fontSize: '14px' }}>{member.nick}</span>
-                        </div>
-                        <span style={{ fontSize: '12px', color: '#c084fc', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                          {isQueryTarget && <Check size={12} />} Pair Mic
-                        </span>
-                      </button>
-                    );
-                  })}
-              </div>
-            )}
-          </div>
         </div>
       ) : (
         /* Active Microphone Screen */
@@ -535,11 +418,7 @@ export const CompanionMic: React.FC<CompanionMicProps> = ({ partyId }) => {
             color: '#e9d5ff',
             textAlign: 'center'
           }}>
-            {isRegistered ? (
-              <span>Playing as: <span style={{ color: '#fff' }}>{registeredNick}</span></span>
-            ) : (
-              <span>Paired mic for: <span style={{ color: '#fff' }}>{getPairedPlayerName()}</span></span>
-            )}
+            <span>Playing as: <span style={{ color: '#fff' }}>{registeredNick}</span></span>
           </div>
 
           {isSongLoading ? (
@@ -586,9 +465,7 @@ export const CompanionMic: React.FC<CompanionMicProps> = ({ partyId }) => {
                       ) : (
                         Object.entries(playersLoadProgress).map(([ch, progress]) => {
                           let displayName = 'Display Screen';
-                          if (ch === pairedTargetChannel) {
-                            displayName = 'Host TV (Paired)';
-                          } else if (members[ch]) {
+                          if (members[ch]) {
                             displayName = members[ch].nick;
                           }
                           return (
@@ -718,7 +595,7 @@ export const CompanionMic: React.FC<CompanionMicProps> = ({ partyId }) => {
           ) : (
             /* Lobby Ready Check Screen */
             (() => {
-              const effectiveChannel = isRegistered ? myChannelRef.current : (isPaired ? pairedTargetChannel : '');
+              const effectiveChannel = isRegistered ? myChannelRef.current : '';
               return (
                 <div style={{
                   width: '100%',
