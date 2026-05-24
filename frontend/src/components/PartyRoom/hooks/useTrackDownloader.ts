@@ -1,15 +1,7 @@
 import { useState, useRef } from 'react';
 import { SONG_ASSETS_BASE_URL } from '../../../config';
 import { Song } from '../../../utils/ultrastar';
-
-export interface SongItem {
-  id: number;
-  title: string;
-  artist: string;
-  length: number;
-  cover: string;
-  duet?: string[];
-}
+import type { SongItem } from '../../../types';
 
 export function useTrackDownloader(socketRef: React.MutableRefObject<WebSocket | null>) {
   const [loadingSong, setLoadingSong] = useState(false);

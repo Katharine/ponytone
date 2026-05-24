@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { SONG_ASSETS_BASE_URL } from '../config';
 import { Award, ArrowLeft, Search, Music, Trophy } from 'lucide-react';
+import type { SongItem } from '../types';
 
 interface HighScore {
   id: number;
@@ -11,15 +12,6 @@ interface HighScore {
   created_at: string;
   song_title?: string;
   song_artist?: string;
-}
-
-interface SongItem {
-  id: number;
-  title: string;
-  artist: string;
-  length: number;
-  cover: string;
-  duet?: string[];
 }
 
 interface LeaderboardProps {

@@ -3,7 +3,7 @@ import { Settings, X } from 'lucide-react';
 import { CanvasRenderer } from '../CanvasRenderer';
 import type { PlayerState } from '../CanvasRenderer';
 import { Song } from '../../utils/ultrastar';
-import type { SongItem, Member } from './hooks/usePartySocket';
+import type { SongItem, Member } from '../../types';
 
 interface GameArenaProps {
   activeSong: Song | null;

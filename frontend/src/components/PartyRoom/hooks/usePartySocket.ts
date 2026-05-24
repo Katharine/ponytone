@@ -3,23 +3,8 @@ import { SONG_ASSETS_BASE_URL } from '../../../config';
 import { Song } from '../../../utils/ultrastar';
 import { syncTime, handleNtpPong, suspendSync } from '../../../utils/ntp';
 import type { PlayerState } from '../../CanvasRenderer';
-
-export interface SongItem {
-  id: number;
-  title: string;
-  artist: string;
-  length: number;
-  cover: string;
-  duet?: string[];
-}
-
-export interface Member {
-  nick: string;
-  colour: string;
-  id: number;
-  difficulty?: string;
-  isMic?: boolean;
-}
+import type { SongItem, Member } from '../../../types';
+import { usePartyState } from '../../../hooks/usePartyState';
 
 interface UsePartySocketOptions {
   partyId: string;
@@ -39,10 +24,15 @@ export function usePartySocket({
   const [activeTab, setActiveTab] = useState<'lobby' | 'game' | 'results'>('lobby');
   const [songs, setSongs] = useState<SongItem[]>([]);
   const [playlist, setPlaylist] = useState<number[]>([]);
-  const [members, setMembers] = useState<{ [channelName: string]: Member }>({});
-  
-  const [playersReadyState, setPlayersReadyState] = useState<{ [channel: string]: boolean }>({});
-  const [playersLoadProgress, setPlayersLoadProgress] = useState<{ [channel: string]: number }>({});
+  const {
+    members,
+    setMembers,
+    playersReadyState,
+    setPlayersReadyState,
+    playersLoadProgress,
+    setPlayersLoadProgress,
+    handleCommonSocketMessage,
+  } = usePartyState();
   
   const [activeSong, setActiveSong] = useState<Song | null>(null);
   const [activeSongItem, setActiveSongItem] = useState<SongItem | null>(null);
@@ -210,6 +200,8 @@ export function usePartySocket({
       const data = JSON.parse(event.data);
       console.log('WebSocket Action:', data.action);
 
+      handleCommonSocketMessage(data);
+
       switch (data.action) {
         case 'ntp_pong':
           handleNtpPong(data);
@@ -224,10 +216,6 @@ export function usePartySocket({
           setPlaylist(data.playlist || []);
           break;
         case 'new_member':
-          setMembers((prev) => ({
-            ...prev,
-            [data.channel]: { nick: data.nick, colour: data.colour, id: data.id, difficulty: data.difficulty, isMic: data.isMic }
-          }));
           setPlayersState((prev) =>
             prev.map((p) => {
               if (p.nick === data.nick) {
@@ -243,19 +231,6 @@ export function usePartySocket({
               partNames: lobbySongPartsRef.current,
             }));
           }
-          break;
-        case 'member_left':
-          setMembers((prev) => {
-            const updated = { ...prev };
-            delete updated[data.channel];
-            return updated;
-          });
-          break;
-        case 'readyCheckUpdate':
-          setPlayersReadyState(data.readyStates || {});
-          break;
-        case 'loadProgressUpdate':
-          setPlayersLoadProgress(data.progressStates || {});
           break;
         case 'loadTrack':
           setPlayersReadyState({});

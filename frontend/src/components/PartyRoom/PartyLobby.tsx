@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Plus, Trash2, Users } from 'lucide-react';
 import { SONG_ASSETS_BASE_URL } from '../../config';
-import type { SongItem, Member } from './hooks/usePartySocket';
+import type { SongItem, Member } from '../../types';
 
 interface PartyLobbyProps {
   partyId: string;
