@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Plus, Trash2, Users, Volume2, Music, PhoneCall, PhoneOff, Tv, Settings, X } from 'lucide-react';
+import { Plus, Trash2, Users, Music, Settings, X } from 'lucide-react';
 import { Song } from '../utils/ultrastar';
 import { CanvasRenderer } from './CanvasRenderer';
 import type { PlayerState } from './CanvasRenderer';
@@ -62,10 +62,7 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
   // Stored only in a ref since mode never changes after mount.
   const playOnTVRef = useRef(mode === 'computer');
 
-  // Audio / WebRTC Voice Settings
-  const [isVoiceSharing, setIsVoiceSharing] = useState(false);
-  const [voiceVolume, setVoiceVolume] = useState(0.8);
-  const [spectatorDelay, setSpectatorDelay] = useState(false); // 150ms delay for alignment
+
   
   // Settings Panel and Window Dimensions
   const [showSettingsPanel, setShowSettingsPanel] = useState(false);
@@ -164,9 +161,7 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
   const audioContextRef = useRef<AudioContext | null>(null);
   const audioBufferRef = useRef<AudioBuffer | null>(null);
   const audioNodeRef = useRef<AudioBufferSourceNode | null>(null);
-  const localStreamRef = useRef<MediaStream | null>(null);
-  const peerConnectionsRef = useRef<{ [channelName: string]: RTCPeerConnection }>({});
-  const remoteAudioElementsRef = useRef<{ [channelName: string]: HTMLAudioElement }>({});
+
   
   // Game loop tracking
   const startTimeRef = useRef<number>(0);
@@ -190,7 +185,7 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
 
   const gameTimeRef = useRef(0);
   const isPlayingRef = useRef(false);
-  const spectatorDelayRef = useRef(false);
+
 
   useEffect(() => {
     playersStateRef.current = playersState;
@@ -344,9 +339,7 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
     isPlayingRef.current = isPlaying;
   }, [isPlaying]);
 
-  useEffect(() => {
-    spectatorDelayRef.current = spectatorDelay;
-  }, [spectatorDelay]);
+
 
   // Early microphone permission request for computer mode
   useEffect(() => {
@@ -464,15 +457,6 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
             delete updated[data.channel];
             return updated;
           });
-          // Cleanup WebRTC connection
-          if (peerConnectionsRef.current[data.channel]) {
-            peerConnectionsRef.current[data.channel].close();
-            delete peerConnectionsRef.current[data.channel];
-          }
-          if (remoteAudioElementsRef.current[data.channel]) {
-            remoteAudioElementsRef.current[data.channel].remove();
-            delete remoteAudioElementsRef.current[data.channel];
-          }
           break;
         case 'readyCheckUpdate':
           setPlayersReadyState(data.readyStates || {});
@@ -566,10 +550,7 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
           break;
         }
 
-        case 'relay':
-          // Relayed WebRTC Signaling SDP or ICE candidates
-          handleWebRTCSignaling(data.origin, data.message);
-          break;
+
       }
     };
 
@@ -583,22 +564,11 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
       if (pingIntervalId) clearInterval(pingIntervalId);
       ws.close();
       cleanupAudio();
-      cleanupWebRTC();
       suspendSync(false);
     };
   }, [partyId, nick, mode]);
 
-  // Setup WebRTC connections to newly joined members
-  useEffect(() => {
-    if (!isVoiceSharing) return;
 
-    Object.keys(members).forEach((channelName) => {
-      if (channelName === myChannelRef.current) return;
-      if (!peerConnectionsRef.current[channelName]) {
-        createPeerConnection(channelName);
-      }
-    });
-  }, [members, isVoiceSharing]);
 
   // Clean audio source node
   const cleanupAudio = () => {
@@ -617,135 +587,7 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
     setCountdown(null);
   };
 
-  const cleanupWebRTC = () => {
-    Object.values(peerConnectionsRef.current).forEach((pc) => pc.close());
-    peerConnectionsRef.current = {};
-    Object.values(remoteAudioElementsRef.current).forEach((el) => el.remove());
-    remoteAudioElementsRef.current = {};
-    if (localStreamRef.current) {
-      localStreamRef.current.getTracks().forEach((track) => track.stop());
-      localStreamRef.current = null;
-    }
-  };
 
-  // WebRTC Peer Connection logic
-  const createPeerConnection = async (targetChannel: string) => {
-    const pc = new RTCPeerConnection({
-      iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
-    });
-
-    peerConnectionsRef.current[targetChannel] = pc;
-
-    // Add local audio track if sharing
-    if (localStreamRef.current) {
-      localStreamRef.current.getTracks().forEach((track) => {
-        pc.addTrack(track, localStreamRef.current!);
-      });
-    }
-
-    pc.onicecandidate = (e) => {
-      if (e.candidate && socketRef.current) {
-        socketRef.current.send(JSON.stringify({
-          action: 'relay',
-          target: targetChannel,
-          message: { type: 'candidate', candidate: e.candidate }
-        }));
-      }
-    };
-
-    pc.ontrack = (e) => {
-      // Create audio element for remote stream
-      if (remoteAudioElementsRef.current[targetChannel]) {
-        remoteAudioElementsRef.current[targetChannel].srcObject = e.streams[0];
-      } else {
-        const audio = document.createElement('audio');
-        audio.srcObject = e.streams[0];
-        audio.autoplay = true;
-        audio.volume = voiceVolume;
-        remoteAudioElementsRef.current[targetChannel] = audio;
-        document.body.appendChild(audio);
-      }
-    };
-
-    // Decide initiator (lexicographical comparison)
-    if (myChannelRef.current < targetChannel) {
-      try {
-        const offer = await pc.createOffer();
-        await pc.setLocalDescription(offer);
-        socketRef.current?.send(JSON.stringify({
-          action: 'relay',
-          target: targetChannel,
-          message: offer
-        }));
-      } catch (err) {
-        console.error('Error creating WebRTC offer:', err);
-      }
-    }
-  };
-
-  const handleWebRTCSignaling = async (senderChannel: string, message: any) => {
-    let pc = peerConnectionsRef.current[senderChannel];
-    if (!pc) {
-      // If we don't have connection yet, initialize one
-      await createPeerConnection(senderChannel);
-      pc = peerConnectionsRef.current[senderChannel];
-    }
-
-    if (message.type === 'offer') {
-      try {
-        await pc.setRemoteDescription(new RTCSessionDescription(message));
-        const answer = await pc.createAnswer();
-        await pc.setLocalDescription(answer);
-        socketRef.current?.send(JSON.stringify({
-          action: 'relay',
-          target: senderChannel,
-          message: answer
-        }));
-      } catch (err) {
-        console.error('Error answering WebRTC offer:', err);
-      }
-    } else if (message.type === 'answer') {
-      try {
-        await pc.setRemoteDescription(new RTCSessionDescription(message));
-      } catch (err) {
-        console.error('Error setting remote description:', err);
-      }
-    } else if (message.type === 'candidate') {
-      try {
-        await pc.addIceCandidate(new RTCIceCandidate(message.candidate));
-      } catch (err) {
-        console.error('Error adding ICE candidate:', err);
-      }
-    }
-  };
-
-  const toggleVoiceSharing = async () => {
-    if (isVoiceSharing) {
-      cleanupWebRTC();
-      setIsVoiceSharing(false);
-    } else {
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        localStreamRef.current = stream;
-        setIsVoiceSharing(true);
-        // Force establish connections
-        Object.keys(members).forEach((channelName) => {
-          if (channelName === myChannelRef.current) return;
-          createPeerConnection(channelName);
-        });
-      } catch (err) {
-        console.error('Failed to get local audio for voice chat:', err);
-        alert('Could not access microphone for voice chat sharing.');
-      }
-    }
-  };
-
-  useEffect(() => {
-    // Sync remote audio element volumes
-    Object.values(remoteAudioElementsRef.current).forEach((audio) => {
-      audio.volume = voiceVolume;
-    });
-  }, [voiceVolume]);
 
   // Queue logic
   const addToQueue = (songId: number) => {
@@ -935,11 +777,7 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
     let delay = (serverStartTimestamp - now) / 1000;
     console.log('Sync offset calculation - Server start:', serverStartTimestamp, 'Local NTP now:', now, 'Raw delay (sec):', delay);
     
-    // Add spectator voice alignment delay if checked
-    if (spectatorDelayRef.current) {
-      delay += 0.15;
-      console.log('Added spectator sync delay (+150ms). New delay:', delay);
-    }
+
 
     try {
       const source = audioContextRef.current.createBufferSource();
@@ -1258,15 +1096,7 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
         </div>
         
         <div className="nav-controls">
-          {/* Voice Chat share settings */}
-          <button
-            onClick={toggleVoiceSharing}
-            className={`btn-nav ${isVoiceSharing ? 'active' : ''}`}
-            title={isVoiceSharing ? 'Mute Voice' : 'Share Vocal Voice (WebRTC)'}
-          >
-            {isVoiceSharing ? <PhoneCall size={18} style={{ color: '#4ade80' }} /> : <PhoneOff size={18} />}
-            <span>Voice Chat</span>
-          </button>
+
 
           <button onClick={onLeave} className="btn-leave">
             Leave Room
@@ -1688,35 +1518,7 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
             >
               <h4 style={{ margin: 0, fontSize: '16px', fontWeight: 'bold', color: '#c084fc' }}>Gameplay Settings</h4>
               
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: '#a1a1aa' }}>
-                  <Volume2 size={16} />
-                  <label>Voice Chat Vol:</label>
-                </div>
-                <input
-                  type="range"
-                  min="0"
-                  max="1"
-                  step="0.1"
-                  value={voiceVolume}
-                  onChange={(e) => setVoiceVolume(parseFloat(e.target.value))}
-                  className="styled-slider"
-                  style={{ width: '100%' }}
-                />
-              </div>
 
-              <div className="setting-control checkbox" style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer' }}>
-                <input
-                  type="checkbox"
-                  id="spectatorDelay"
-                  checked={spectatorDelay}
-                  onChange={(e) => setSpectatorDelay(e.target.checked)}
-                  style={{ margin: 0 }}
-                />
-                <label htmlFor="spectatorDelay" style={{ cursor: 'pointer', color: '#e4e4e7', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <Tv size={14} style={{ color: '#c084fc' }} /> Spectator Sync Delay (+150ms)
-                </label>
-              </div>
 
               <button
                 onClick={() => {
