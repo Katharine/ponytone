@@ -185,7 +185,6 @@ export const Leaderboard: React.FC<LeaderboardProps> = ({ onBack, currentPath, n
                         <th>Rank</th>
                         <th>Singer</th>
                         <th>Song</th>
-                        <th>Difficulty</th>
                         <th>Score</th>
                         <th>Date</th>
                       </tr>
@@ -196,15 +195,19 @@ export const Leaderboard: React.FC<LeaderboardProps> = ({ onBack, currentPath, n
                           <td className="rank-cell">
                             {index === 0 ? '🏆' : index === 1 ? '🥈' : index === 2 ? '🥉' : `#${index + 1}`}
                           </td>
-                          <td className="singer-name">{score.nick}</td>
+                          <td className="singer-name">
+                            <div>{score.nick}</div>
+                            {selectedDifficulty === 'all' && (
+                              <div style={{ marginTop: '4px' }}>
+                                <span className={`badge-difficulty ${score.difficulty}`}>
+                                  {score.difficulty}
+                                </span>
+                              </div>
+                            )}
+                          </td>
                           <td className="song-details">
                             <div className="title">{score.song_title || 'Unknown'}</div>
                             <div className="artist">{score.song_artist || 'Unknown'}</div>
-                          </td>
-                          <td>
-                            <span className={`badge-difficulty ${score.difficulty}`}>
-                              {score.difficulty}
-                            </span>
                           </td>
                           <td className="score-value">{score.score.toLocaleString()}</td>
                           <td style={{ color: 'var(--text-secondary)', fontSize: '13px' }}>
@@ -264,7 +267,6 @@ export const Leaderboard: React.FC<LeaderboardProps> = ({ onBack, currentPath, n
                         <tr>
                            <th>Rank</th>
                            <th>Singer</th>
-                           <th>Difficulty</th>
                            <th>Score</th>
                            <th>Date</th>
                         </tr>
@@ -273,11 +275,15 @@ export const Leaderboard: React.FC<LeaderboardProps> = ({ onBack, currentPath, n
                         {songScores.map((score, index) => (
                           <tr key={score.id}>
                             <td>#{index + 1}</td>
-                            <td className="singer-name">{score.nick}</td>
-                            <td>
-                              <span className={`badge-difficulty ${score.difficulty}`}>
-                                {score.difficulty}
-                              </span>
+                            <td className="singer-name">
+                              <div>{score.nick}</div>
+                              {selectedDifficulty === 'all' && (
+                                <div style={{ marginTop: '4px' }}>
+                                  <span className={`badge-difficulty ${score.difficulty}`}>
+                                    {score.difficulty}
+                                  </span>
+                                </div>
+                              )}
                             </td>
                             <td className="score-value">{score.score.toLocaleString()}</td>
                              <td style={{ color: 'var(--text-secondary)', fontSize: '13px' }}>
