@@ -382,12 +382,18 @@ body {
 .leaderboard-container {
   max-width: 1200px;
   margin: 0 auto;
-  padding: 40px 24px;
+  padding: 24px;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  overflow: hidden;
 }
 .leaderboard-header {
   text-align: center;
-  margin-bottom: 40px;
+  margin-bottom: 16px;
   position: relative;
+  flex-shrink: 0;
 }
 .btn-back {
   position: absolute;
@@ -459,10 +465,27 @@ body {
   background: rgba(248, 113, 113, 0.15);
   border: 1px solid rgba(248, 113, 113, 0.25);
 }
+.global-leaders,
+.song-search-leaderboard {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+.global-leaders .table-wrapper,
+.global-leaders .song-scores-list {
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
+}
 .leaderboard-main-grid {
   display: grid;
   grid-template-columns: 1.2fr 1fr;
   gap: 24px;
+  flex: 1;
+  min-height: 0;
 }
 @media (max-width: 768px) {
   .leaderboard-main-grid {
@@ -505,12 +528,13 @@ body {
 }
 
 .song-selector-list {
-  max-height: 250px;
+  flex: 1;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin-bottom: 24px;
+  margin-bottom: 0;
+  min-height: 0;
 }
 .song-select-btn {
   background: rgba(255, 255, 255, 0.02);
