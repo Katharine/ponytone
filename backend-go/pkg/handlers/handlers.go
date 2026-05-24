@@ -195,7 +195,6 @@ func SubmitHighScoreHandler(c *fiber.Ctx) error {
 		SongID:     uint(songID),
 		Nick:       req.Nick,
 		Score:      calculatedScore,
-		Verified:   true,
 		Difficulty: req.Difficulty,
 	}
 
@@ -204,7 +203,7 @@ func SubmitHighScoreHandler(c *fiber.Ctx) error {
 	}
 
 	return c.JSON(fiber.Map{
-		"message": "High score submitted and verified successfully!",
+		"message": "High score submitted successfully!",
 		"score":   calculatedScore,
 	})
 }

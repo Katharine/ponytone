@@ -1,12 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { Award, ArrowLeft, Search, Music, Trophy, Star } from 'lucide-react';
+import { Award, ArrowLeft, Search, Music, Trophy } from 'lucide-react';
 
 interface HighScore {
   id: number;
   song_id: number;
   nick: string;
   score: number;
-  verified: boolean;
   difficulty: string;
   created_at: string;
   song_title?: string;
@@ -145,7 +144,7 @@ export const Leaderboard: React.FC<LeaderboardProps> = ({ onBack, currentPath, n
           <Trophy className="glow-icon" size={32} style={{ color: '#fbbf24' }} />
           <h1>Hall of Fame</h1>
         </div>
-        <p className="subtitle">Official, cryptographically verified high scores</p>
+        <p className="subtitle">Official high scores</p>
       </header>
 
       {/* Main Section layout */}
@@ -263,12 +262,11 @@ export const Leaderboard: React.FC<LeaderboardProps> = ({ onBack, currentPath, n
                     <table className="styled-table compact">
                       <thead>
                         <tr>
-                          <th>Rank</th>
-                          <th>Singer</th>
-                          <th>Difficulty</th>
-                          <th>Score</th>
-                          <th>Verification</th>
-                          <th>Date</th>
+                           <th>Rank</th>
+                           <th>Singer</th>
+                           <th>Difficulty</th>
+                           <th>Score</th>
+                           <th>Date</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -282,14 +280,7 @@ export const Leaderboard: React.FC<LeaderboardProps> = ({ onBack, currentPath, n
                               </span>
                             </td>
                             <td className="score-value">{score.score.toLocaleString()}</td>
-                            <td>
-                              {score.verified ? (
-                                <span className="badge badge-verified"><Star size={12} fill="currentColor" /> Verified</span>
-                              ) : (
-                                <span className="badge badge-unverified">Unverified</span>
-                              )}
-                            </td>
-                            <td style={{ color: 'var(--text-secondary)', fontSize: '13px' }}>
+                             <td style={{ color: 'var(--text-secondary)', fontSize: '13px' }}>
                               {formatDate(score.created_at)}
                             </td>
                           </tr>

@@ -358,15 +358,6 @@ body {
   font-weight: 600;
   text-transform: uppercase;
 }
-.badge-verified {
-  background: rgba(16, 185, 129, 0.15);
-  color: var(--accent-green);
-  border: 1px solid rgba(16, 185, 129, 0.3);
-}
-.badge-unverified {
-  background: rgba(255, 255, 255, 0.05);
-  color: var(--text-secondary);
-}
 
 /* Spinner */
 .spinner-container {
