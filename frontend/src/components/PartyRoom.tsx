@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { SONG_ASSETS_BASE_URL } from '../config';
 import { Plus, Trash2, Users, Music, Settings, X, Copy, Check } from 'lucide-react';
 import { Song } from '../utils/ultrastar';
 import { CanvasRenderer } from './CanvasRenderer';
@@ -229,10 +230,10 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
         
         const fetchSongParts = async () => {
           try {
-            const response = await fetch(`https://music.ponytone.online/${topSongId}/notes.txt`);
+            const response = await fetch(`${SONG_ASSETS_BASE_URL}/${topSongId}/notes.txt`);
             if (!response.ok) throw new Error('Notes file could not be fetched.');
             const notesText = await response.text();
-            const songObj = new Song(`https://music.ponytone.online/${topSongId}`, notesText);
+            const songObj = new Song(`${SONG_ASSETS_BASE_URL}/${topSongId}`, notesText);
             const parts = songObj.parts.map((_, i) => songObj.partNames[i] || `Part ${i + 1}`);
             
             if (parts.length > 1) {
@@ -598,11 +599,11 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
       setActiveSongItem(songItem);
 
       // Fetch notes file from S3
-      const response = await fetch(`https://music.ponytone.online/${songId}/notes.txt`);
+      const response = await fetch(`${SONG_ASSETS_BASE_URL}/${songId}/notes.txt`);
       if (!response.ok) throw new Error('Notes file could not be downloaded.');
       const notesText = await response.text();
 
-      const songObj = new Song(`https://music.ponytone.online/${songId}`, notesText);
+      const songObj = new Song(`${SONG_ASSETS_BASE_URL}/${songId}`, notesText);
       setActiveSong(songObj);
 
       // Fetch audio file with progress tracking
@@ -610,7 +611,7 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
       audioContextRef.current = audioCtx;
       console.log('AudioContext state during handleLoadTrack:', audioCtx.state);
 
-      const audioUrl = songObj.mp3 || `https://music.ponytone.online/${songId}/music.mp3`;
+      const audioUrl = songObj.mp3 || `${SONG_ASSETS_BASE_URL}/${songId}/music.mp3`;
       const audioResponse = await fetch(audioUrl);
       if (!audioResponse.ok) throw new Error('Audio file could not be downloaded.');
 
@@ -1117,7 +1118,7 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
                 {filteredSongsList.map((song) => (
                   <div key={song.id} className="song-list-item">
                     <img
-                      src={`https://music.ponytone.online/${song.id}/${song.cover || 'cover.png'}`}
+                      src={`${SONG_ASSETS_BASE_URL}/${song.id}/${song.cover || 'cover.png'}`}
                       alt=""
                       onError={(e) => {
                         const img = e.target as HTMLImageElement;

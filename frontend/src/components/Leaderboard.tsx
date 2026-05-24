@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { SONG_ASSETS_BASE_URL } from '../config';
 import { Award, ArrowLeft, Search, Music, Trophy } from 'lucide-react';
 
 interface HighScore {
@@ -234,7 +235,7 @@ export const Leaderboard: React.FC<LeaderboardProps> = ({ onBack, currentPath, n
               {currentSong && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '24px', padding: '16px', background: 'rgba(255, 255, 255, 0.02)', borderRadius: '12px', border: '1px solid var(--glass-border)' }}>
                   <img
-                    src={`https://music.ponytone.online/${currentSong.id}/${currentSong.cover || 'cover.png'}`}
+                    src={`${SONG_ASSETS_BASE_URL}/${currentSong.id}/${currentSong.cover || 'cover.png'}`}
                     alt=""
                     onError={(e) => {
                       const img = e.target as HTMLImageElement;
@@ -324,7 +325,7 @@ export const Leaderboard: React.FC<LeaderboardProps> = ({ onBack, currentPath, n
                 className={`song-select-btn ${selectedSong === song.id ? 'active' : ''}`}
               >
                 <img
-                  src={`https://music.ponytone.online/${song.id}/${song.cover || 'cover.png'}`}
+                  src={`${SONG_ASSETS_BASE_URL}/${song.id}/${song.cover || 'cover.png'}`}
                   alt=""
                   onError={(e) => {
                     const img = e.target as HTMLImageElement;

@@ -6,6 +6,7 @@ import (
 	"io"
 	"math"
 	"net/http"
+	"os"
 	"strconv"
 	"strings"
 )
@@ -46,7 +47,13 @@ type SungNote struct {
 
 // FetchNotesFromS3 downloads the UltraStar notes.txt for a song from the Ponytone S3 bucket
 func FetchNotesFromS3(songID uint) (string, error) {
-	url := fmt.Sprintf("https://music.ponytone.online/%d/notes.txt", songID)
+	baseURL := os.Getenv("SONG_ASSETS_BASE_URL")
+	if baseURL == "" {
+		baseURL = "https://music.ponytone.online"
+	}
+	baseURL = strings.TrimSuffix(baseURL, "/")
+
+	url := fmt.Sprintf("%s/%d/notes.txt", baseURL, songID)
 	resp, err := http.Get(url)
 	if err != nil {
 		return "", err
