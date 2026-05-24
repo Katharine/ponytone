@@ -26,7 +26,6 @@ export function usePartySocket({
   const [playlist, setPlaylist] = useState<number[]>([]);
   const {
     members,
-    setMembers,
     playersReadyState,
     setPlayersReadyState,
     playersLoadProgress,
@@ -209,9 +208,6 @@ export function usePartySocket({
           break;
         case 'hello':
           myChannelRef.current = data.channel;
-          break;
-        case 'member_list':
-          setMembers(data.members || {});
           break;
         case 'playlist':
           setPlaylist(data.playlist || []);

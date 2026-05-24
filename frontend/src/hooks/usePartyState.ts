@@ -8,6 +8,10 @@ export function usePartyState() {
 
   const handleCommonSocketMessage = (data: any): boolean => {
     switch (data.action) {
+      case 'member_list':
+        setMembers(data.members || {});
+        return true;
+
       case 'new_member':
         setMembers((prev) => ({
           ...prev,
