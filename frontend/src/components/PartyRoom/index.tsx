@@ -1,14 +1,15 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Music, Copy, Check } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import QRCode from 'qrcode';
 
 import { useAudioEngine } from '../../hooks/useAudioEngine';
-import { fixedTimestamp } from '../../utils/ntp';
 import type { PlayerState } from '../CanvasRenderer';
 
 import { usePartySocket } from './hooks/usePartySocket';
 import { useTrackDownloader } from './hooks/useTrackDownloader';
+import { useAudioContext } from './hooks/useAudioContext';
+import { useGameLoop } from './hooks/useGameLoop';
 import { PartyLobby } from './PartyLobby';
 import { GameArena } from './GameArena';
 import { PartyResults } from './PartyResults';
@@ -21,27 +22,22 @@ interface PartyRoomProps {
 }
 
 export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLeave }) => {
-  // Tabs & Settings Panels
   const [qrCodeUrl, setQrCodeUrl] = useState<string>('');
   const [copiedLink, setCopiedLink] = useState(false);
-  const [audioContextState, setAudioContextState] = useState<string>('suspended');
-  const [audioInteractive, setAudioInteractive] = useState(false);
-  const [gameTime, setGameTime] = useState(0);
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [countdown, setCountdown] = useState<number | null>(null);
 
-  // Refs
-  const audioContextRef = useRef<AudioContext | null>(null);
-  const audioNodeRef = useRef<AudioBufferSourceNode | null>(null);
-  const startTimeRef = useRef<number>(0);
-  const animationFrameRef = useRef<number | null>(null);
-  
-  const gameTimeRef = useRef(0);
-  const isPlayingRef = useRef(false);
+  // 1. AudioContext hook
+  const { audioContextRef, audioContextState, audioInteractive } = useAudioContext();
 
-  // Sync refs
-  useEffect(() => { gameTimeRef.current = gameTime; }, [gameTime]);
-  useEffect(() => { isPlayingRef.current = isPlaying; }, [isPlaying]);
+  // 2. Game loop hook
+  const {
+    gameTime,
+    isPlaying,
+    countdown,
+    cleanupAudio,
+    handleStartGame,
+    isPlayingRef,
+    gameTimeRef,
+  } = useGameLoop();
 
   // Settings and Dimensions
   const [dimensions, setDimensions] = useState({
@@ -58,72 +54,6 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
     };
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
-  }, []);
-
-  // Initialize AudioContext early to bypass browser autoplay blocks
-  useEffect(() => {
-    const AudioCtxClass = window.AudioContext || (window as any).webkitAudioContext;
-    if (AudioCtxClass) {
-      const audioCtx = new AudioCtxClass();
-      audioContextRef.current = audioCtx;
-      setAudioContextState(audioCtx.state);
-      console.log('AudioContext initialized early. State:', audioCtx.state);
-
-      const handleStateChange = () => {
-        console.log('AudioContext state changed listener:', audioCtx.state);
-        setAudioContextState(audioCtx.state);
-      };
-      audioCtx.addEventListener('statechange', handleStateChange);
-
-      return () => {
-        audioCtx.removeEventListener('statechange', handleStateChange);
-      };
-    }
-  }, []);
-
-  // Global handler to resume audio context on user interaction
-  useEffect(() => {
-    const resume = () => {
-      const ctx = audioContextRef.current;
-      if (ctx) {
-        // Unlock browser audio hardware by playing a short, low-volume sine wave beep
-        try {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(440, ctx.currentTime);
-          
-          gain.gain.setValueAtTime(0.002, ctx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.00001, ctx.currentTime + 0.05);
-          
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          
-          osc.start(0);
-          osc.stop(ctx.currentTime + 0.05);
-        } catch (e) {
-          console.warn('Failed to play unlock beep:', e);
-        }
-
-        if (ctx.state === 'suspended') {
-          ctx.resume().then(() => {
-            setAudioContextState(ctx.state);
-            setAudioInteractive(true);
-          }).catch((err) => {
-            console.warn('Failed to resume audio context:', err);
-          });
-        } else {
-          setAudioContextState(ctx.state);
-          setAudioInteractive(true);
-        }
-      }
-    };
-    window.addEventListener('click', resume);
-    window.addEventListener('keydown', resume);
-    return () => {
-      window.removeEventListener('click', resume);
-      window.removeEventListener('keydown', resume);
-    };
   }, []);
 
   // Early microphone permission request for computer mode
@@ -153,7 +83,7 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
     }
   }, [partyId, mode]);
 
-  // Core socket hooks
+  // 3. Core socket hooks
   const {
     activeTab,
     setActiveTab,
@@ -188,28 +118,19 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
     partyId,
     nick,
     mode,
-    onLoadTrack: (songId, _partIdx) => handleLoadTrack(songId),
-    onStartGame: (serverStartTimestamp) => handleStartGame(serverStartTimestamp),
+    onLoadTrack: (songId) => handleLoadTrack(songId),
+    onStartGame: (serverStartTimestamp) => {
+      handleStartGame(
+        serverStartTimestamp,
+        audioContextRef.current,
+        audioBufferRef.current,
+        handleSongFinish
+      );
+    },
   });
 
+  // 4. Downloader hook
   const { downloadTrack, loadingSong, audioBufferRef } = useTrackDownloader({ current: socket });
-
-  // Clean audio source node
-  const cleanupAudio = () => {
-    if (animationFrameRef.current) {
-      cancelAnimationFrame(animationFrameRef.current);
-      animationFrameRef.current = null;
-    }
-    if (audioNodeRef.current) {
-      try {
-        audioNodeRef.current.stop();
-      } catch (e) {}
-      audioNodeRef.current.disconnect();
-      audioNodeRef.current = null;
-    }
-    setIsPlaying(false);
-    setCountdown(null);
-  };
 
   // Launch Game Gameplay Setup
   const handleLoadTrack = async (songId: number) => {
@@ -304,63 +225,6 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
         setTimeout(() => setCopiedLink(false), 2000);
       })
       .catch((err) => console.error('Failed to copy link:', err));
-  };
-
-  // Start Sync Playback
-  const handleStartGame = (serverStartTimestamp: number) => {
-    if (!audioContextRef.current || !audioBufferRef.current) {
-      console.error('Failed to start sync playback: AudioBuffer not fully decoded.');
-      return;
-    }
-
-    if (audioContextRef.current.state === 'suspended') {
-      audioContextRef.current.resume().catch((err) => {
-        console.warn('Failed to resume audio context in handleStartGame:', err);
-      });
-    }
-
-    const now = fixedTimestamp();
-    const delay = (serverStartTimestamp - now) / 1000;
-
-    try {
-      const source = audioContextRef.current.createBufferSource();
-      source.buffer = audioBufferRef.current;
-      source.connect(audioContextRef.current.destination);
-      audioNodeRef.current = source;
-
-      if (delay > 0) {
-        const playTime = audioContextRef.current.currentTime + delay;
-        source.start(playTime);
-        startTimeRef.current = playTime;
-      } else {
-        source.start(0, -delay);
-        startTimeRef.current = audioContextRef.current.currentTime + delay;
-      }
-    } catch (err) {
-      console.error('Error starting audio source:', err);
-    }
-
-    setIsPlaying(true);
-
-    const frame = () => {
-      if (!audioContextRef.current || !audioBufferRef.current) return;
-      const elapsedSec = audioContextRef.current.currentTime - startTimeRef.current;
-      const elapsedMs = Math.max(0, elapsedSec * 1000);
-      setGameTime(elapsedMs);
-
-      if (elapsedSec < 0) {
-        setCountdown(Math.ceil(-elapsedSec));
-      } else {
-        setCountdown(null);
-      }
-
-      if (elapsedMs >= audioBufferRef.current.duration * 1000) {
-        handleSongFinish();
-      } else {
-        animationFrameRef.current = requestAnimationFrame(frame);
-      }
-    };
-    animationFrameRef.current = requestAnimationFrame(frame);
   };
 
   const handlePitchDetected = (note: any) => {
@@ -495,7 +359,7 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
         </div>
       )}
 
-      {/* Top Navbar (only rendered outside active game screen for immersive TV projection) */}
+      {/* Top Navbar */}
       {activeTab !== 'game' && (
         <header className="party-navbar glass-panel">
           <div className="nav-brand">
