@@ -134,6 +134,7 @@ type HighScore struct {
 	Nick      string    `gorm:"column:nick;size:50;not null" json:"nick"`
 	Score     int       `gorm:"column:score;not null" json:"score"`
 	Verified  bool      `gorm:"column:verified;default:false;not null" json:"verified"`
+	Difficulty string    `gorm:"column:difficulty;size:10;default:'normal';not null" json:"difficulty"`
 	CreatedAt time.Time `gorm:"column:created_at;not null;autoCreateTime" json:"created_at"`
 }
 

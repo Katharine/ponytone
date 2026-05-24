@@ -189,7 +189,7 @@ func parseNewLine(line string) NoteLine {
 }
 
 // CalculateScore computes the score based on the target notes and the sung pitch replay log
-func CalculateScore(song *Song, partIndex int, replayLog []SungNote) int {
+func CalculateScore(song *Song, partIndex int, replayLog []SungNote, difficulty string) int {
 	if partIndex < 0 || partIndex >= len(song.Parts) {
 		return 0
 	}
@@ -238,7 +238,7 @@ func CalculateScore(song *Song, partIndex int, replayLog []SungNote) int {
 			actualNote := replayLog[i].Note
 
 			// Score correct notes, and notes five semitones too low (pitch correction)
-			if matches(actualNote, note.Pitch) || matches(actualNote, note.Pitch-5) {
+			if matches(actualNote, note.Pitch, difficulty) || matches(actualNote, note.Pitch-5, difficulty) {
 				weight := 1.0
 				if note.Type == Golden {
 					weight = 2.0
@@ -252,12 +252,19 @@ func CalculateScore(song *Song, partIndex int, replayLog []SungNote) int {
 	return int(math.Round(score))
 }
 
-func matches(actual, target int) bool {
+func matches(actual, target int, difficulty string) bool {
 	actMod := ((actual % 12) + 12) % 12
 	tgtMod := ((target % 12) + 12) % 12
 	diff := actMod - tgtMod
 	if diff < 0 {
 		diff = -diff
 	}
-	return diff <= 1 || diff >= 11
+	switch difficulty {
+	case "easy":
+		return diff <= 2 || diff >= 10
+	case "hard":
+		return diff == 0
+	default: // "normal"
+		return diff <= 1 || diff >= 11
+	}
 }

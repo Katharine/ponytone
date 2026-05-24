@@ -91,8 +91,8 @@ function App() {
     return <CompanionMic partyId={partyId} />;
   }
 
-  if (currentPath === '/leaderboard') {
-    return <Leaderboard onBack={() => navigate('/')} />;
+  if (currentPath === '/leaderboard' || currentPath.startsWith('/leaderboard/')) {
+    return <Leaderboard onBack={() => navigate('/')} currentPath={currentPath} navigate={navigate} />;
   }
 
   // 404

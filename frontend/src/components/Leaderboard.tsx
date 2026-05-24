@@ -7,6 +7,7 @@ interface HighScore {
   nick: string;
   score: number;
   verified: boolean;
+  difficulty: string;
   created_at: string;
   song_title?: string;
   song_artist?: string;
@@ -23,30 +24,22 @@ interface SongItem {
 
 interface LeaderboardProps {
   onBack: () => void;
+  currentPath?: string;
+  navigate?: (path: string) => void;
 }
 
-export const Leaderboard: React.FC<LeaderboardProps> = ({ onBack }) => {
+export const Leaderboard: React.FC<LeaderboardProps> = ({ onBack, currentPath, navigate }) => {
   const [globalScores, setGlobalScores] = useState<HighScore[]>([]);
   const [songs, setSongs] = useState<SongItem[]>([]);
   const [selectedSong, setSelectedSong] = useState<number | null>(null);
   const [songScores, setSongScores] = useState<HighScore[]>([]);
+  const [selectedDifficulty, setSelectedDifficulty] = useState<string>('all');
   const [loadingGlobal, setLoadingGlobal] = useState(true);
   const [loadingSong, setLoadingSong] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Fetch Global Scores & Songs
+  // Fetch Songs on Mount
   useEffect(() => {
-    fetch('/api/leaderboard')
-      .then((res) => res.json())
-      .then((data) => {
-        setGlobalScores(data);
-        setLoadingGlobal(false);
-      })
-      .catch((err) => {
-        console.error(err);
-        setLoadingGlobal(false);
-      });
-
     fetch('/api/tracklist')
       .then((res) => res.json())
       .then((data) => {
@@ -57,7 +50,37 @@ export const Leaderboard: React.FC<LeaderboardProps> = ({ onBack }) => {
       });
   }, []);
 
-  // Fetch individual song scores when selectedSong changes
+  // Parse song ID from path: /leaderboard/song/:id
+  useEffect(() => {
+    if (currentPath && currentPath.startsWith('/leaderboard/song/')) {
+      const match = currentPath.match(/\/leaderboard\/song\/(\d+)/);
+      if (match) {
+        setSelectedSong(parseInt(match[1], 10));
+      } else {
+        setSelectedSong(null);
+      }
+    } else {
+      setSelectedSong(null);
+    }
+  }, [currentPath]);
+
+  // Fetch Global Scores when difficulty changes
+  useEffect(() => {
+    setLoadingGlobal(true);
+    const query = selectedDifficulty !== 'all' ? `?difficulty=${selectedDifficulty}` : '';
+    fetch(`/api/leaderboard${query}`)
+      .then((res) => res.json())
+      .then((data) => {
+        setGlobalScores(data);
+        setLoadingGlobal(false);
+      })
+      .catch((err) => {
+        console.error(err);
+        setLoadingGlobal(false);
+      });
+  }, [selectedDifficulty]);
+
+  // Fetch individual song scores when selectedSong or difficulty changes
   useEffect(() => {
     if (selectedSong === null) {
       setSongScores([]);
@@ -65,7 +88,8 @@ export const Leaderboard: React.FC<LeaderboardProps> = ({ onBack }) => {
     }
 
     setLoadingSong(true);
-    fetch(`/api/songs/${selectedSong}/highscores`)
+    const query = selectedDifficulty !== 'all' ? `?difficulty=${selectedDifficulty}` : '';
+    fetch(`/api/songs/${selectedSong}/highscores${query}`)
       .then((res) => res.json())
       .then((data) => {
         setSongScores(data);
@@ -75,12 +99,40 @@ export const Leaderboard: React.FC<LeaderboardProps> = ({ onBack }) => {
         console.error(err);
         setLoadingSong(false);
       });
-  }, [selectedSong]);
+  }, [selectedSong, selectedDifficulty]);
 
   const filteredSongs = songs.filter((song) =>
     song.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
     song.artist.toLowerCase().includes(searchQuery.toLowerCase())
   );
+
+  const currentSong = songs.find((s) => s.id === selectedSong);
+
+  const formatDate = (dateStr: string) => {
+    if (!dateStr) return '';
+    const d = new Date(dateStr);
+    return d.toLocaleDateString(undefined, {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    });
+  };
+
+  const handleSelectSong = (songId: number) => {
+    if (navigate) {
+      navigate(`/leaderboard/song/${songId}`);
+    } else {
+      setSelectedSong(songId);
+    }
+  };
+
+  const handleClearSelection = () => {
+    if (navigate) {
+      navigate('/leaderboard');
+    } else {
+      setSelectedSong(null);
+    }
+  };
 
   return (
     <div className="leaderboard-container">
@@ -98,46 +150,156 @@ export const Leaderboard: React.FC<LeaderboardProps> = ({ onBack }) => {
 
       {/* Main Section layout */}
       <div className="leaderboard-main-grid">
-        {/* Left Side: Global Top 50 */}
+        {/* Left Side: Score Display Pane */}
         <section className="glass-panel global-leaders">
-          <h2>
-            <Award size={20} style={{ color: '#fbbf24' }} /> Global Top Scores
-          </h2>
-          {loadingGlobal ? (
-            <div className="spinner-container">
-              <div className="spinner" />
-              <p>Loading records...</p>
-            </div>
-          ) : globalScores.length === 0 ? (
-            <p className="no-scores">No scores registered yet. Start singing to set one!</p>
+          {/* Difficulty selector tabs */}
+          <div className="difficulty-tabs">
+            {['all', 'easy', 'normal', 'hard'].map((diff) => (
+              <button
+                key={diff}
+                onClick={() => setSelectedDifficulty(diff)}
+                className={`difficulty-tab ${selectedDifficulty === diff ? 'active' : ''}`}
+              >
+                {diff.toUpperCase()}
+              </button>
+            ))}
+          </div>
+
+          {selectedSong === null ? (
+            // Display Global Leaderboard
+            <>
+              <h2 style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <Award size={20} style={{ color: '#fbbf24' }} /> Global Top Scores
+              </h2>
+              {loadingGlobal ? (
+                <div className="spinner-container">
+                  <div className="spinner" />
+                  <p>Loading records...</p>
+                </div>
+              ) : globalScores.length === 0 ? (
+                <p className="no-scores">No scores registered yet for this difficulty. Start singing to set one!</p>
+              ) : (
+                <div className="table-wrapper">
+                  <table className="styled-table">
+                    <thead>
+                      <tr>
+                        <th>Rank</th>
+                        <th>Singer</th>
+                        <th>Song</th>
+                        <th>Difficulty</th>
+                        <th>Score</th>
+                        <th>Date</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {globalScores.map((score, index) => (
+                        <tr key={score.id} className="score-row">
+                          <td className="rank-cell">
+                            {index === 0 ? '🏆' : index === 1 ? '🥈' : index === 2 ? '🥉' : `#${index + 1}`}
+                          </td>
+                          <td className="singer-name">{score.nick}</td>
+                          <td className="song-details">
+                            <div className="title">{score.song_title || 'Unknown'}</div>
+                            <div className="artist">{score.song_artist || 'Unknown'}</div>
+                          </td>
+                          <td>
+                            <span className={`badge-difficulty ${score.difficulty}`}>
+                              {score.difficulty}
+                            </span>
+                          </td>
+                          <td className="score-value">{score.score.toLocaleString()}</td>
+                          <td style={{ color: 'var(--text-secondary)', fontSize: '13px' }}>
+                            {formatDate(score.created_at)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </>
           ) : (
-            <div className="table-wrapper">
-              <table className="styled-table">
-                <thead>
-                  <tr>
-                    <th>Rank</th>
-                    <th>Singer</th>
-                    <th>Song</th>
-                    <th>Score</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {globalScores.map((score, index) => (
-                    <tr key={score.id} className="score-row">
-                      <td className="rank-cell">
-                        {index === 0 ? '🏆' : index === 1 ? '🥈' : index === 2 ? '🥉' : `#${index + 1}`}
-                      </td>
-                      <td className="singer-name">{score.nick}</td>
-                      <td className="song-details">
-                        <div className="title">{score.song_title || 'Unknown'}</div>
-                        <div className="artist">{score.song_artist || 'Unknown'}</div>
-                      </td>
-                      <td className="score-value">{score.score.toLocaleString()}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            // Display Song specific leaderboard
+            <>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+                <h2 style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: 0 }}>
+                  <Music size={20} style={{ color: '#c084fc' }} /> Top Scores
+                </h2>
+                <button onClick={handleClearSelection} className="btn btn-secondary animate-hover" style={{ padding: '6px 12px', fontSize: '12px' }}>
+                  Back to Global
+                </button>
+              </div>
+
+              {currentSong && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '24px', padding: '16px', background: 'rgba(255, 255, 255, 0.02)', borderRadius: '12px', border: '1px solid var(--glass-border)' }}>
+                  <img
+                    src={`https://music.ponytone.online/${currentSong.id}/${currentSong.cover || 'cover.png'}`}
+                    alt=""
+                    onError={(e) => {
+                      const img = e.target as HTMLImageElement;
+                      img.onerror = null;
+                      img.src = '/favicon.svg';
+                    }}
+                    className="song-thumbnail"
+                    style={{ width: '64px', height: '64px', borderRadius: '8px' }}
+                  />
+                  <div>
+                    <h3 style={{ margin: '0 0 4px 0', fontSize: '18px' }}>{currentSong.title}</h3>
+                    <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '14px' }}>{currentSong.artist}</p>
+                  </div>
+                </div>
+              )}
+
+              {loadingSong ? (
+                <div className="spinner-container">
+                  <div className="spinner" />
+                  <p>Retrieving high scores...</p>
+                </div>
+              ) : (
+                <div className="song-scores-list">
+                  {songScores.length === 0 ? (
+                    <p className="no-scores">No scores recorded for this song on this difficulty yet.</p>
+                  ) : (
+                    <table className="styled-table compact">
+                      <thead>
+                        <tr>
+                          <th>Rank</th>
+                          <th>Singer</th>
+                          <th>Difficulty</th>
+                          <th>Score</th>
+                          <th>Verification</th>
+                          <th>Date</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {songScores.map((score, index) => (
+                          <tr key={score.id}>
+                            <td>#{index + 1}</td>
+                            <td className="singer-name">{score.nick}</td>
+                            <td>
+                              <span className={`badge-difficulty ${score.difficulty}`}>
+                                {score.difficulty}
+                              </span>
+                            </td>
+                            <td className="score-value">{score.score.toLocaleString()}</td>
+                            <td>
+                              {score.verified ? (
+                                <span className="badge badge-verified"><Star size={12} fill="currentColor" /> Verified</span>
+                              ) : (
+                                <span className="badge badge-unverified">Unverified</span>
+                              )}
+                            </td>
+                            <td style={{ color: 'var(--text-secondary)', fontSize: '13px' }}>
+                              {formatDate(score.created_at)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
+                </div>
+              )}
+            </>
           )}
         </section>
 
@@ -158,11 +320,11 @@ export const Leaderboard: React.FC<LeaderboardProps> = ({ onBack }) => {
             />
           </div>
 
-          <div className="song-selector-list">
+          <div className="song-selector-list" style={{ maxHeight: '500px' }}>
             {filteredSongs.map((song) => (
               <button
                 key={song.id}
-                onClick={() => setSelectedSong(song.id)}
+                onClick={() => handleSelectSong(song.id)}
                 className={`song-select-btn ${selectedSong === song.id ? 'active' : ''}`}
               >
                 <img
@@ -181,57 +343,6 @@ export const Leaderboard: React.FC<LeaderboardProps> = ({ onBack }) => {
                 </div>
               </button>
             ))}
-          </div>
-
-          {/* Song specific table */}
-          <div className="song-scores-section">
-            {selectedSong === null ? (
-              <div className="prompt-select-song">
-                <Music size={40} style={{ opacity: 0.2, marginBottom: '8px' }} />
-                <p>Select a song from the list to view its top scores</p>
-              </div>
-            ) : loadingSong ? (
-              <div className="spinner-container">
-                <div className="spinner" />
-                <p>Retrieving high scores...</p>
-              </div>
-            ) : (
-              <div className="song-scores-list">
-                <h3 className="selected-song-title">
-                  Top 10 for {songs.find((s) => s.id === selectedSong)?.title}
-                </h3>
-                {songScores.length === 0 ? (
-                  <p className="no-scores">No scores recorded for this song yet.</p>
-                ) : (
-                  <table className="styled-table compact">
-                    <thead>
-                      <tr>
-                        <th>Rank</th>
-                        <th>Singer</th>
-                        <th>Score</th>
-                        <th>Verification</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {songScores.map((score, index) => (
-                        <tr key={score.id}>
-                          <td>#{index + 1}</td>
-                          <td className="singer-name">{score.nick}</td>
-                          <td className="score-value">{score.score.toLocaleString()}</td>
-                          <td>
-                            {score.verified ? (
-                              <span className="badge badge-verified"><Star size={12} fill="currentColor" /> Verified</span>
-                            ) : (
-                              <span className="badge badge-unverified">Unverified</span>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                )}
-              </div>
-            )}
           </div>
         </section>
       </div>

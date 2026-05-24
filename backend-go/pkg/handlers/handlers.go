@@ -94,8 +94,15 @@ func GetHighScoresHandler(c *fiber.Ctx) error {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Invalid song ID"})
 	}
 
+	difficulty := c.Query("difficulty")
+
+	query := db.DB.Where("song_id = ?", songID)
+	if difficulty != "" && difficulty != "all" {
+		query = query.Where("difficulty = ?", difficulty)
+	}
+
 	var scores []models.HighScore
-	if err := db.DB.Where("song_id = ?", songID).Order("score desc").Limit(10).Find(&scores).Error; err != nil {
+	if err := query.Order("score desc").Limit(10).Find(&scores).Error; err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
 	}
 
@@ -110,8 +117,15 @@ func GetGlobalLeaderboardHandler(c *fiber.Ctx) error {
 		SongArtist string `json:"song_artist"`
 	}
 
+	difficulty := c.Query("difficulty")
+
+	query := db.DB
+	if difficulty != "" && difficulty != "all" {
+		query = query.Where("difficulty = ?", difficulty)
+	}
+
 	var rawEntries []models.HighScore
-	if err := db.DB.Order("score desc").Limit(50).Find(&rawEntries).Error; err != nil {
+	if err := query.Order("score desc").Limit(50).Find(&rawEntries).Error; err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
 	}
 
@@ -141,9 +155,10 @@ func SubmitHighScoreHandler(c *fiber.Ctx) error {
 	}
 
 	var req struct {
-		Nick      string             `json:"nick"`
-		Part      int                `json:"part"`
-		ReplayLog []scoring.SungNote `json:"replay_log"`
+		Nick       string             `json:"nick"`
+		Part       int                `json:"part"`
+		ReplayLog  []scoring.SungNote `json:"replay_log"`
+		Difficulty string             `json:"difficulty"`
 	}
 
 	if err := c.BodyParser(&req); err != nil {
@@ -152,6 +167,10 @@ func SubmitHighScoreHandler(c *fiber.Ctx) error {
 
 	if req.Nick == "" {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Nickname is required"})
+	}
+
+	if req.Difficulty != "easy" && req.Difficulty != "normal" && req.Difficulty != "hard" {
+		req.Difficulty = "normal"
 	}
 
 	// 1. Fetch notes.txt from S3
@@ -169,14 +188,15 @@ func SubmitHighScoreHandler(c *fiber.Ctx) error {
 	}
 
 	// 3. Compute score
-	calculatedScore := scoring.CalculateScore(song, req.Part, req.ReplayLog)
+	calculatedScore := scoring.CalculateScore(song, req.Part, req.ReplayLog, req.Difficulty)
 
 	// 4. Save to DB
 	highScore := models.HighScore{
-		SongID:   uint(songID),
-		Nick:     req.Nick,
-		Score:    calculatedScore,
-		Verified: true,
+		SongID:     uint(songID),
+		Nick:       req.Nick,
+		Score:      calculatedScore,
+		Verified:   true,
+		Difficulty: req.Difficulty,
 	}
 
 	if err := db.DB.Create(&highScore).Error; err != nil {
