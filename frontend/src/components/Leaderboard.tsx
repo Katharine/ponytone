@@ -317,7 +317,7 @@ export const Leaderboard: React.FC<LeaderboardProps> = ({ onBack, currentPath, n
             />
           </div>
 
-          <div className="song-selector-list" style={{ maxHeight: '500px' }}>
+          <div className="song-selector-list">
             {filteredSongs.map((song) => (
               <button
                 key={song.id}
