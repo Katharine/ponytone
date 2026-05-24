@@ -117,8 +117,15 @@ func GetGlobalLeaderboardHandler(c *fiber.Ctx) error {
 		SongArtist string `json:"song_artist"`
 	}
 
+	difficulty := c.Query("difficulty")
+
+	query := db.DB
+	if difficulty != "" && difficulty != "all" {
+		query = query.Where("difficulty = ?", difficulty)
+	}
+
 	var rawEntries []models.HighScore
-	if err := db.DB.Order("score desc").Limit(50).Find(&rawEntries).Error; err != nil {
+	if err := query.Order("score desc").Limit(50).Find(&rawEntries).Error; err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
 	}
 
@@ -188,7 +195,6 @@ func SubmitHighScoreHandler(c *fiber.Ctx) error {
 		SongID:     uint(songID),
 		Nick:       req.Nick,
 		Score:      calculatedScore,
-		Verified:   true,
 		Difficulty: req.Difficulty,
 	}
 
@@ -197,7 +203,7 @@ func SubmitHighScoreHandler(c *fiber.Ctx) error {
 	}
 
 	return c.JSON(fiber.Map{
-		"message": "High score submitted and verified successfully!",
+		"message": "High score submitted successfully!",
 		"score":   calculatedScore,
 	})
 }

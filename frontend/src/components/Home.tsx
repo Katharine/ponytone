@@ -6,7 +6,6 @@ interface LeaderboardEntry {
   song_id: number;
   nick: string;
   score: number;
-  verified: boolean;
   created_at: string;
   song_title?: string;
   song_artist?: string;
@@ -197,7 +196,7 @@ export const Home: React.FC<HomeProps> = ({
               {loadingLeaderboard ? (
                 <div className="spinner-container"><div className="spinner" /><p>Loading...</p></div>
               ) : recentScores.length === 0 ? (
-                <p className="no-scores">No verified scores yet. Be the first!</p>
+                <p className="no-scores">No scores yet. Be the first!</p>
               ) : (
                 <div className="leaderboard-table-wrapper">
                   <table className="leaderboard-table">

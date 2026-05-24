@@ -57,7 +57,7 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
   const [isPlaying, setIsPlaying] = useState(false);
   const [loadingSong, setLoadingSong] = useState(false);
   const [countdown, setCountdown] = useState<number | null>(null);
-  const [scoreList, setScoreList] = useState<{ nick: string; score: number; verified: boolean; difficulty?: string }[]>([]);
+  const [scoreList, setScoreList] = useState<{ nick: string; score: number; difficulty?: string }[]>([]);
   // playOnTV: true in 'computer' mode (host is a singer), false in 'con' mode (host is display only).
   // Stored only in a ref since mode never changes after mount.
   const playOnTVRef = useRef(mode === 'computer');
@@ -1757,14 +1757,13 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
           </div>
 
           <div className="song-leaderboard-results">
-            <h3>Top Verified Leaderboard</h3>
+            <h3>Top Leaderboard</h3>
             <table className="styled-table compact">
               <thead>
                 <tr>
                   <th>Rank</th>
                   <th>Singer</th>
                   <th>Score</th>
-                  <th>Status</th>
                 </tr>
               </thead>
               <tbody>
@@ -1791,7 +1790,6 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
                       </div>
                     </td>
                     <td>{score.score.toLocaleString()}</td>
-                    <td>{score.verified ? <span className="badge badge-verified">Verified</span> : 'Unverified'}</td>
                   </tr>
                 ))}
               </tbody>

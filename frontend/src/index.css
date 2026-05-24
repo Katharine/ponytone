@@ -358,15 +358,7 @@ body {
   font-weight: 600;
   text-transform: uppercase;
 }
-.badge-verified {
-  background: rgba(16, 185, 129, 0.15);
-  color: var(--accent-green);
-  border: 1px solid rgba(16, 185, 129, 0.3);
-}
-.badge-unverified {
-  background: rgba(255, 255, 255, 0.05);
-  color: var(--text-secondary);
-}
+
 
 /* Spinner */
 .spinner-container {
@@ -391,12 +383,18 @@ body {
 .leaderboard-container {
   max-width: 1200px;
   margin: 0 auto;
-  padding: 40px 24px;
+  padding: 24px;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  overflow: hidden;
 }
 .leaderboard-header {
   text-align: center;
-  margin-bottom: 40px;
+  margin-bottom: 16px;
   position: relative;
+  flex-shrink: 0;
 }
 .btn-back {
   position: absolute;
@@ -419,10 +417,76 @@ body {
   background: rgba(255, 255, 255, 0.12);
   transform: translateX(-3px);
 }
+.difficulty-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+.difficulty-tab {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--glass-border);
+  color: var(--text-secondary);
+  padding: 8px 16px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 14px;
+  transition: all 0.2s;
+}
+.difficulty-tab:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+.difficulty-tab.active {
+  background: rgba(192, 132, 252, 0.15);
+  border-color: var(--accent-purple);
+  color: #fff;
+}
+.badge-difficulty {
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-weight: 700;
+  text-transform: uppercase;
+  display: inline-block;
+  text-align: center;
+}
+.badge-difficulty.easy {
+  color: #4ade80;
+  background: rgba(74, 222, 128, 0.15);
+  border: 1px solid rgba(74, 222, 128, 0.25);
+}
+.badge-difficulty.normal {
+  color: #fbbf24;
+  background: rgba(251, 191, 36, 0.15);
+  border: 1px solid rgba(251, 191, 36, 0.25);
+}
+.badge-difficulty.hard {
+  color: #f87171;
+  background: rgba(248, 113, 113, 0.15);
+  border: 1px solid rgba(248, 113, 113, 0.25);
+}
+.global-leaders,
+.song-search-leaderboard {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+.global-leaders .table-wrapper,
+.global-leaders .song-scores-list {
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
+}
 .leaderboard-main-grid {
   display: grid;
   grid-template-columns: 1.2fr 1fr;
   gap: 24px;
+  flex: 1;
+  min-height: 0;
 }
 @media (max-width: 768px) {
   .leaderboard-main-grid {
@@ -465,12 +529,13 @@ body {
 }
 
 .song-selector-list {
-  max-height: 250px;
+  flex: 1;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin-bottom: 24px;
+  margin-bottom: 0;
+  min-height: 0;
 }
 .song-select-btn {
   background: rgba(255, 255, 255, 0.02);
