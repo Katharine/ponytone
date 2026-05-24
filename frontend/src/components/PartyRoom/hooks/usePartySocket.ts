@@ -416,6 +416,7 @@ export function usePartySocket({
     setPlayersState,
     myChannel: myChannelRef.current,
     socket: socketRef.current,
+    socketRef,
     addToQueue,
     removeFromQueue,
     handlePartChange,

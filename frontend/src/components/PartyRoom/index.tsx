@@ -104,6 +104,7 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
     setPlayersState,
     myChannel,
     socket,
+    socketRef,
     addToQueue,
     removeFromQueue,
     handlePartChange,
@@ -130,7 +131,7 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
   });
 
   // 4. Downloader hook
-  const { downloadTrack, loadingSong, audioBufferRef } = useTrackDownloader({ current: socket });
+  const { downloadTrack, loadingSong, audioBufferRef } = useTrackDownloader(socketRef);
 
   // Launch Game Gameplay Setup
   const handleLoadTrack = async (songId: number) => {
