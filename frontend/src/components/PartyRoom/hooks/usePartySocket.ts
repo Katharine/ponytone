@@ -53,6 +53,7 @@ export function usePartySocket({
   const playersStateRef = useRef<PlayerState[]>([]);
   const activeSongRef = useRef<Song | null>(null);
   const activeSongItemRef = useRef<SongItem | null>(null);
+  const isPlayingRef = useRef(false);
 
   // Sync refs
   useEffect(() => { membersRef.current = members; }, [members]);
@@ -235,6 +236,7 @@ export function usePartySocket({
         case 'loadTrack':
           setPlayersReadyState({});
           suspendSync(true);
+          isPlayingRef.current = false;
           onLoadTrack(data.song, data.part || 0);
           break;
         case 'returnedToLobby':
@@ -243,6 +245,7 @@ export function usePartySocket({
           setLobbyAssignments({});
           suspendSync(false);
           setActiveTab('lobby');
+          isPlayingRef.current = false;
           if (lobbySongPartsRef.current.length > 0) {
             socketRef.current?.send(JSON.stringify({
               action: 'lobbySongParts',
@@ -264,10 +267,14 @@ export function usePartySocket({
           break;
         }
         case 'startGame':
+          isPlayingRef.current = true;
           onStartGame(data.time);
           break;
         case 'sangNotes':
           updatePlayerPitches(data.channel || data.origin, data.notes);
+          break;
+        case 'micPitch':
+          handleCompanionMicPitch(data.origin || data.channel, data.note, data.time || 0);
           break;
         case 'selectPart': {
           const targetChannel = data.channel || data.origin;
@@ -353,6 +360,38 @@ export function usePartySocket({
             }
           });
           const score = activeSongRef.current ? calculateIncrementalScore(activeSongRef.current, player.part, updatedNotes, player.difficulty) : 0;
+          return {
+            ...player,
+            notes: updatedNotes,
+            score: score,
+          };
+        }
+        return player;
+      })
+    );
+  };
+
+  const handleCompanionMicPitch = (origin: string, noteNumber: number, timeMs: number) => {
+    if (!isPlayingRef.current || !activeSongRef.current) return;
+
+    const currentBeat = activeSongRef.current.msToBeats(timeMs);
+    if (currentBeat < 0) return;
+
+    setPlayersState((prev) =>
+      prev.map((player) => {
+        if (player.channel === origin) {
+          const exists = player.notes.some((n) => n.time === currentBeat);
+          if (exists) return player;
+          const updatedNotes = [...player.notes, { time: currentBeat, note: noteNumber }];
+          const score = calculateIncrementalScore(activeSongRef.current!, player.part, updatedNotes, player.difficulty);
+
+          // Broadcast this matched note to other screens in the room
+          socketRef.current?.send(JSON.stringify({
+            action: 'sangNotes',
+            channel: origin,
+            notes: [{ time: currentBeat, note: noteNumber }]
+          }));
+
           return {
             ...player,
             notes: updatedNotes,
