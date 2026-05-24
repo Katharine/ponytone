@@ -23,6 +23,8 @@ export function useCompanionSocket(partyId: string) {
   const [duetPartNames, setDuetPartNames] = useState<string[]>([]);
   const [selectedPartIndex, setSelectedPartIndex] = useState(0);
 
+  const [myChannel, setMyChannel] = useState('');
+
   const socketRef = useRef<WebSocket | null>(null);
   const serverStartTimestampRef = useRef(0);
   const myChannelRef = useRef('');
@@ -126,6 +128,7 @@ export function useCompanionSocket(partyId: string) {
 
           case 'hello':
             myChannelRef.current = data.channel || '';
+            setMyChannel(data.channel || '');
             setMembers(data.members || {});
             break;
 
@@ -282,7 +285,7 @@ export function useCompanionSocket(partyId: string) {
     duetPartNames,
     selectedPartIndex,
     isMicActive,
-    myChannel: myChannelRef.current,
+    myChannel,
     handleRegister,
     changeDifficulty,
     toggleReady,
