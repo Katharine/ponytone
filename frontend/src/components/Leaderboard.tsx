@@ -144,7 +144,6 @@ export const Leaderboard: React.FC<LeaderboardProps> = ({ onBack, currentPath, n
           <Trophy className="glow-icon" size={32} style={{ color: '#fbbf24' }} />
           <h1>Hall of Fame</h1>
         </div>
-        <p className="subtitle">Official high scores</p>
       </header>
 
       {/* Main Section layout */}
