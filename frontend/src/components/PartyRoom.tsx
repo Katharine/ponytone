@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Plus, Trash2, Users, Music, Settings, X } from 'lucide-react';
+import { Plus, Trash2, Users, Music, Settings, X, Copy, Check } from 'lucide-react';
 import { Song } from '../utils/ultrastar';
 import { CanvasRenderer } from './CanvasRenderer';
 import type { PlayerState } from './CanvasRenderer';
@@ -58,6 +58,7 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
   const [loadingSong, setLoadingSong] = useState(false);
   const [countdown, setCountdown] = useState<number | null>(null);
   const [scoreList, setScoreList] = useState<{ nick: string; score: number; difficulty?: string }[]>([]);
+  const [copiedLink, setCopiedLink] = useState(false);
   // playOnTV: true in 'computer' mode (host is a singer), false in 'con' mode (host is display only).
   // Stored only in a ref since mode never changes after mount.
   const playOnTVRef = useRef(mode === 'computer');
@@ -748,6 +749,18 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
     }
   };
 
+  const handleCopyLink = () => {
+    const inviteUrl = `${window.location.origin}/party/${partyId}`;
+    navigator.clipboard.writeText(inviteUrl)
+      .then(() => {
+        setCopiedLink(true);
+        setTimeout(() => setCopiedLink(false), 2000);
+      })
+      .catch((err) => {
+        console.error('Failed to copy link:', err);
+      });
+  };
+
   // Start Sync Playback
   const handleStartGame = (serverStartTimestamp: number) => {
     console.log('handleStartGame triggered. Server start timestamp:', serverStartTimestamp);
@@ -1096,7 +1109,10 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
         </div>
         
         <div className="nav-controls">
-
+          <button onClick={handleCopyLink} className="btn-nav" title="Copy Invite Link">
+            {copiedLink ? <Check size={18} style={{ color: '#4ade80' }} /> : <Copy size={18} />}
+            <span>{copiedLink ? 'Copied!' : 'Copy Link'}</span>
+          </button>
 
           <button onClick={onLeave} className="btn-leave">
             Leave Room
