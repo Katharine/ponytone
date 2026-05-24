@@ -103,7 +103,6 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
     playersState,
     setPlayersState,
     myChannel,
-    socket,
     socketRef,
     addToQueue,
     removeFromQueue,
@@ -203,7 +202,7 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
 
       const partNames = songObj.parts.map((_, i: number) => songObj.partNames?.[i] || songItem?.duet?.[i] || `Part ${i + 1}`);
 
-      socket?.send(JSON.stringify({
+      socketRef.current?.send(JSON.stringify({
         action: 'trackLoaded',
         song: songId,
         numParts: songObj.parts.length,
@@ -234,7 +233,7 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
     const currentBeat = activeSongRef.current.msToBeats(gameTimeRef.current);
     if (currentBeat < 0) return;
 
-    socket?.send(JSON.stringify({
+    socketRef.current?.send(JSON.stringify({
       action: 'sangNotes',
       notes: [{ time: currentBeat, note: note.number }]
     }));
@@ -278,7 +277,7 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
     const songItem = activeSongItemRef.current;
     if (!songItem) return;
 
-    socket?.send(JSON.stringify({ action: 'songFinished' }));
+    socketRef.current?.send(JSON.stringify({ action: 'songFinished' }));
 
     const activePlayers = playersStateRef.current;
     const sortedMembers = Object.entries(membersRef.current).sort((a, b) => a[1].id - b[1].id);
@@ -327,7 +326,7 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
     }
 
     if (didSubmit) {
-      socket?.send(JSON.stringify({ action: 'scoreSubmitted' }));
+      socketRef.current?.send(JSON.stringify({ action: 'scoreSubmitted' }));
     }
   };
 
@@ -392,7 +391,7 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
           members={members}
           playersReadyState={playersReadyState}
           myChannel={myChannel}
-          socket={socket}
+          socket={socketRef.current}
           qrCodeUrl={qrCodeUrl}
           lobbySongParts={lobbySongParts}
           lobbyAssignments={lobbyAssignments}
@@ -428,7 +427,7 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
           playersState={playersState}
           scoreList={scoreList}
           onReturnToLobby={() => {
-            socket?.send(JSON.stringify({ action: 'returnedToLobby' }));
+            socketRef.current?.send(JSON.stringify({ action: 'returnedToLobby' }));
             setActiveTab('lobby');
           }}
         />
