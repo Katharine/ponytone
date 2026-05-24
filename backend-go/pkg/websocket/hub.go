@@ -26,6 +26,7 @@ type Client struct {
 	TargetChannel string // For phone companion mics
 	IsReady       bool   // True if the player is ready to sing
 	LoadProgress  int    // Song loading progress percentage (0-100)
+	Difficulty    string // Easy, normal, hard
 	Mu            sync.Mutex
 }
 
@@ -108,6 +109,8 @@ type WSMessage struct {
 	Progress       int                      `json:"progress,omitempty"`
 	ReadyStates    map[string]bool          `json:"readyStates,omitempty"`
 	ProgressStates map[string]int           `json:"progressStates,omitempty"`
+	Difficulty     string                   `json:"difficulty,omitempty"`
+	IsMic          bool                     `json:"isMic,omitempty"`
 }
 
 func (r *Room) BroadcastOthers(senderChannel string, msg interface{}) {
@@ -138,9 +141,11 @@ func (r *Room) GetMemberList() map[string]map[string]interface{} {
 	for ch, client := range r.Clients {
 		if client.IsPlayer {
 			list[ch] = map[string]interface{}{
-				"nick":   client.Nick,
-				"colour": client.Colour,
-				"id":     client.MemberID,
+				"nick":       client.Nick,
+				"colour":     client.Colour,
+				"id":         client.MemberID,
+				"difficulty": client.Difficulty,
+				"isMic":      client.IsMic,
 			}
 		}
 	}

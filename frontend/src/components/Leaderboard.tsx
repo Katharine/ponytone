@@ -10,6 +10,7 @@ interface HighScore {
   created_at: string;
   song_title?: string;
   song_artist?: string;
+  difficulty?: string;
 }
 
 interface SongItem {
@@ -26,6 +27,7 @@ interface LeaderboardProps {
 }
 
 export const Leaderboard: React.FC<LeaderboardProps> = ({ onBack }) => {
+  const [selectedDifficulty, setSelectedDifficulty] = useState<'all' | 'easy' | 'normal' | 'hard'>('all');
   const [globalScores, setGlobalScores] = useState<HighScore[]>([]);
   const [songs, setSongs] = useState<SongItem[]>([]);
   const [selectedSong, setSelectedSong] = useState<number | null>(null);
@@ -57,7 +59,7 @@ export const Leaderboard: React.FC<LeaderboardProps> = ({ onBack }) => {
       });
   }, []);
 
-  // Fetch individual song scores when selectedSong changes
+  // Fetch individual song scores when selectedSong or selectedDifficulty changes
   useEffect(() => {
     if (selectedSong === null) {
       setSongScores([]);
@@ -65,7 +67,7 @@ export const Leaderboard: React.FC<LeaderboardProps> = ({ onBack }) => {
     }
 
     setLoadingSong(true);
-    fetch(`/api/songs/${selectedSong}/highscores`)
+    fetch(`/api/songs/${selectedSong}/highscores?difficulty=${selectedDifficulty}`)
       .then((res) => res.json())
       .then((data) => {
         setSongScores(data);
@@ -75,7 +77,7 @@ export const Leaderboard: React.FC<LeaderboardProps> = ({ onBack }) => {
         console.error(err);
         setLoadingSong(false);
       });
-  }, [selectedSong]);
+  }, [selectedSong, selectedDifficulty]);
 
   const filteredSongs = songs.filter((song) =>
     song.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -127,7 +129,25 @@ export const Leaderboard: React.FC<LeaderboardProps> = ({ onBack }) => {
                       <td className="rank-cell">
                         {index === 0 ? '🏆' : index === 1 ? '🥈' : index === 2 ? '🥉' : `#${index + 1}`}
                       </td>
-                      <td className="singer-name">{score.nick}</td>
+                      <td className="singer-name">
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <span>{score.nick}</span>
+                          {score.difficulty && (
+                            <span style={{
+                              fontSize: '9px',
+                              padding: '1px 4px',
+                              borderRadius: '4px',
+                              fontWeight: 'bold',
+                              textTransform: 'uppercase',
+                              color: score.difficulty === 'easy' ? '#4ade80' : score.difficulty === 'hard' ? '#f87171' : '#fbbf24',
+                              background: score.difficulty === 'easy' ? 'rgba(74,222,128,0.15)' : score.difficulty === 'hard' ? 'rgba(248,113,113,0.15)' : 'rgba(251,191,36,0.15)',
+                              border: score.difficulty === 'easy' ? '1px solid rgba(74,222,128,0.25)' : score.difficulty === 'hard' ? '1px solid rgba(248,113,113,0.25)' : '1px solid rgba(251,191,36,0.25)',
+                            }}>
+                              {score.difficulty}
+                            </span>
+                          )}
+                        </div>
+                      </td>
                       <td className="song-details">
                         <div className="title">{score.song_title || 'Unknown'}</div>
                         <div className="artist">{score.song_artist || 'Unknown'}</div>
@@ -200,6 +220,37 @@ export const Leaderboard: React.FC<LeaderboardProps> = ({ onBack }) => {
                 <h3 className="selected-song-title">
                   Top 10 for {songs.find((s) => s.id === selectedSong)?.title}
                 </h3>
+                
+                <div style={{ display: 'flex', gap: '8px', marginBottom: '16px' }}>
+                  {(['all', 'easy', 'normal', 'hard'] as const).map((diffOption) => {
+                    const isSelected = selectedDifficulty === diffOption;
+                    let activeColor = '#fbbf24'; // normal/all
+                    if (diffOption === 'easy') activeColor = '#4ade80';
+                    if (diffOption === 'hard') activeColor = '#f87171';
+                    return (
+                      <button
+                        key={diffOption}
+                        onClick={() => setSelectedDifficulty(diffOption)}
+                        style={{
+                          padding: '6px 12px',
+                          borderRadius: '8px',
+                          border: isSelected ? `1px solid ${activeColor}` : '1px solid rgba(255, 255, 255, 0.1)',
+                          background: isSelected ? `rgba(255, 255, 255, 0.08)` : 'rgba(255, 255, 255, 0.02)',
+                          color: isSelected ? activeColor : '#a1a1aa',
+                          fontWeight: 'bold',
+                          textTransform: 'uppercase',
+                          fontSize: '11px',
+                          cursor: 'pointer',
+                          transition: 'all 0.2s',
+                          fontFamily: 'Ubuntu, sans-serif'
+                        }}
+                      >
+                        {diffOption}
+                      </button>
+                    );
+                  })}
+                </div>
+
                 {songScores.length === 0 ? (
                   <p className="no-scores">No scores recorded for this song yet.</p>
                 ) : (
@@ -216,7 +267,25 @@ export const Leaderboard: React.FC<LeaderboardProps> = ({ onBack }) => {
                       {songScores.map((score, index) => (
                         <tr key={score.id}>
                           <td>#{index + 1}</td>
-                          <td className="singer-name">{score.nick}</td>
+                          <td className="singer-name">
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                              <span>{score.nick}</span>
+                              {score.difficulty && (
+                                <span style={{
+                                  fontSize: '9px',
+                                  padding: '1px 4px',
+                                  borderRadius: '4px',
+                                  fontWeight: 'bold',
+                                  textTransform: 'uppercase',
+                                  color: score.difficulty === 'easy' ? '#4ade80' : score.difficulty === 'hard' ? '#f87171' : '#fbbf24',
+                                  background: score.difficulty === 'easy' ? 'rgba(74,222,128,0.15)' : score.difficulty === 'hard' ? 'rgba(248,113,113,0.15)' : 'rgba(251,191,36,0.15)',
+                                  border: score.difficulty === 'easy' ? '1px solid rgba(74,222,128,0.25)' : score.difficulty === 'hard' ? '1px solid rgba(248,113,113,0.25)' : '1px solid rgba(251,191,36,0.25)',
+                                }}>
+                                  {score.difficulty}
+                                </span>
+                              )}
+                            </div>
+                          </td>
                           <td className="score-value">{score.score.toLocaleString()}</td>
                           <td>
                             {score.verified ? (

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Music, Monitor, Smartphone, Award, Info, ArrowRight, Users } from 'lucide-react';
+import { Music, Monitor, Smartphone, Award, ArrowRight, Users } from 'lucide-react';
 
 interface LeaderboardEntry {
   id: number;
@@ -10,6 +10,7 @@ interface LeaderboardEntry {
   created_at: string;
   song_title?: string;
   song_artist?: string;
+  difficulty?: string;
 }
 
 interface HomeProps {
@@ -26,7 +27,10 @@ export const Home: React.FC<HomeProps> = ({
   onGoToLeaderboard,
 }) => {
   const [screen, setScreen] = useState<Screen>('mode-select');
-  const [nick, setNick] = useState(() => localStorage.getItem('ponytone_nick') || '');
+  const [nick, setNick] = useState(() => {
+    const saved = localStorage.getItem('ponytone_nick');
+    return saved === 'Host' ? '' : saved || '';
+  });
   const [partyId, setPartyId] = useState('');
   const [recentScores, setRecentScores] = useState<LeaderboardEntry[]>([]);
   const [loadingLeaderboard, setLoadingLeaderboard] = useState(true);
@@ -71,7 +75,6 @@ export const Home: React.FC<HomeProps> = ({
         <div className="logo-glow" />
         <Music className="hero-icon" size={64} />
         <h1 className="hero-title">Ponytone</h1>
-        <p className="hero-subtitle">Modernized Web Karaoke &amp; Social Singing Game</p>
       </header>
 
       {/* Mode selection */}
@@ -185,8 +188,7 @@ export const Home: React.FC<HomeProps> = ({
             </button>
           </div>
 
-          {/* Leaderboard & FAQ below */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginTop: '20px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '20px', marginTop: '20px' }}>
             <section className="glass-panel leaderboard-panel">
               <div className="panel-header">
                 <h2><Award size={20} /> Top Performances</h2>
@@ -204,7 +206,25 @@ export const Home: React.FC<HomeProps> = ({
                       {recentScores.slice(0, 5).map((score, idx) => (
                         <tr key={score.id} className="leaderboard-row">
                           <td className="rank-cell">#{idx + 1}</td>
-                          <td className="singer-cell">{score.nick}</td>
+                          <td className="singer-cell">
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                              <span>{score.nick}</span>
+                              {score.difficulty && (
+                                <span style={{
+                                  fontSize: '9px',
+                                  padding: '1px 4px',
+                                  borderRadius: '4px',
+                                  fontWeight: 'bold',
+                                  textTransform: 'uppercase',
+                                  color: score.difficulty === 'easy' ? '#4ade80' : score.difficulty === 'hard' ? '#f87171' : '#fbbf24',
+                                  background: score.difficulty === 'easy' ? 'rgba(74,222,128,0.15)' : score.difficulty === 'hard' ? 'rgba(248,113,113,0.15)' : 'rgba(251,191,36,0.15)',
+                                  border: score.difficulty === 'easy' ? '1px solid rgba(74,222,128,0.25)' : score.difficulty === 'hard' ? '1px solid rgba(248,113,113,0.25)' : '1px solid rgba(251,191,36,0.25)',
+                                }}>
+                                  {score.difficulty}
+                                </span>
+                              )}
+                            </div>
+                          </td>
                           <td className="song-cell">
                             <span className="song-title">{score.song_title || 'Unknown'}</span>
                           </td>
@@ -215,24 +235,6 @@ export const Home: React.FC<HomeProps> = ({
                   </table>
                 </div>
               )}
-            </section>
-
-            <section className="glass-panel info-panel">
-              <h2><Info size={20} /> How It Works</h2>
-              <div className="faq-list">
-                <details className="faq-item">
-                  <summary>Computer vs Con Mode?</summary>
-                  <p>Computer Mode lets you sing from the host device with your mic. Con Mode turns the host screen into a pure display — everyone connects as a phone player with their own score.</p>
-                </details>
-                <details className="faq-item">
-                  <summary>How do I connect phone mics?</summary>
-                  <p>Once in the room, scan the QR code (or open the link) on your phone and choose "Join as New Player" or "Pair with existing singer."</p>
-                </details>
-                <details className="faq-item">
-                  <summary>How are scores verified?</summary>
-                  <p>Your pitch timings are recorded and re-scored server-side against the official song sheet after the song ends.</p>
-                </details>
-              </div>
             </section>
           </div>
         </div>
@@ -362,9 +364,6 @@ export const Home: React.FC<HomeProps> = ({
         </div>
       )}
 
-      <footer className="home-footer">
-        <p>Ponytone Modernized Project &copy; {new Date().getFullYear()}. Crafted for social gaming.</p>
-      </footer>
     </div>
   );
 };

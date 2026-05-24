@@ -87,7 +87,7 @@ E`
 		{Time: 11, Note: 64},
 	}
 
-	score := CalculateScore(song, 0, replay)
+	score := CalculateScore(song, 0, replay, "normal")
 	if score != 10000 {
 		t.Errorf("Expected perfect score 10000, got %d", score)
 	}
@@ -114,8 +114,69 @@ E`
 		{Time: 11, Note: 67},
 	}
 
-	scorePartial := CalculateScore(song, 0, replayPartial)
+	scorePartial := CalculateScore(song, 0, replayPartial, "normal")
 	if scorePartial != 5000 {
 		t.Errorf("Expected partial score 5000, got %d", scorePartial)
+	}
+
+	// Test easy/hard with slight offsets
+	// Let's create an offset replay with +2 semitones on all notes
+	replayOffset2 := []SungNote{
+		{Time: 0, Note: 62}, // 60 + 2
+		{Time: 1, Note: 62},
+		{Time: 2, Note: 62},
+		{Time: 3, Note: 62},
+
+		{Time: 4, Note: 64}, // 62 + 2
+		{Time: 5, Note: 64},
+		{Time: 6, Note: 64},
+		{Time: 7, Note: 64},
+
+		{Time: 8, Note: 66}, // 64 + 2
+		{Time: 9, Note: 66},
+		{Time: 10, Note: 66},
+		{Time: 11, Note: 66},
+	}
+
+	// On easy difficulty, +2 semitone diff is allowed (diff <= 2 || diff >= 10). Should get 10000.
+	scoreEasyOffset2 := CalculateScore(song, 0, replayOffset2, "easy")
+	if scoreEasyOffset2 != 10000 {
+		t.Errorf("Expected score 10000 on easy with +2 semitones, got %d", scoreEasyOffset2)
+	}
+
+	// On normal difficulty, +2 semitone diff is NOT allowed (normal is <= 1). Should get 0.
+	scoreNormalOffset2 := CalculateScore(song, 0, replayOffset2, "normal")
+	if scoreNormalOffset2 != 0 {
+		t.Errorf("Expected score 0 on normal with +2 semitones, got %d", scoreNormalOffset2)
+	}
+
+	// Let's create an offset replay with +1 semitones on all notes
+	replayOffset1 := []SungNote{
+		{Time: 0, Note: 61}, // 60 + 1
+		{Time: 1, Note: 61},
+		{Time: 2, Note: 61},
+		{Time: 3, Note: 61},
+
+		{Time: 4, Note: 63}, // 62 + 1
+		{Time: 5, Note: 63},
+		{Time: 6, Note: 63},
+		{Time: 7, Note: 63},
+
+		{Time: 8, Note: 65}, // 64 + 1
+		{Time: 9, Note: 65},
+		{Time: 10, Note: 65},
+		{Time: 11, Note: 65},
+	}
+
+	// On normal difficulty, +1 semitone diff is allowed. Should get 10000.
+	scoreNormalOffset1 := CalculateScore(song, 0, replayOffset1, "normal")
+	if scoreNormalOffset1 != 10000 {
+		t.Errorf("Expected score 10000 on normal with +1 semitone, got %d", scoreNormalOffset1)
+	}
+
+	// On hard difficulty, +1 semitone diff is NOT allowed (must be exact). Should get 0.
+	scoreHardOffset1 := CalculateScore(song, 0, replayOffset1, "hard")
+	if scoreHardOffset1 != 0 {
+		t.Errorf("Expected score 0 on hard with +1 semitone, got %d", scoreHardOffset1)
 	}
 }

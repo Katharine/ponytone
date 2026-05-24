@@ -12,7 +12,10 @@ export const JoinLanding: React.FC<JoinLandingProps> = ({
   onJoin,
   onCancel,
 }) => {
-  const [nick, setNick] = useState(() => localStorage.getItem('ponytone_nick') || '');
+  const [nick, setNick] = useState(() => {
+    const saved = localStorage.getItem('ponytone_nick');
+    return saved === 'Host' ? '' : saved || '';
+  });
   const [mode, setMode] = useState<'computer' | 'con'>('computer');
 
   const handleJoin = (e: React.FormEvent) => {
@@ -22,7 +25,9 @@ export const JoinLanding: React.FC<JoinLandingProps> = ({
       return;
     }
     const finalNick = mode === 'con' ? 'Host' : nick.trim();
-    localStorage.setItem('ponytone_nick', finalNick);
+    if (mode === 'computer') {
+      localStorage.setItem('ponytone_nick', finalNick);
+    }
     onJoin(finalNick, mode);
   };
 

@@ -1,11 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Plus, Trash2, Users, Volume2, Music, PhoneCall, PhoneOff, Award, Tv, Settings, X } from 'lucide-react';
+import { Plus, Trash2, Users, Volume2, Music, PhoneCall, PhoneOff, Tv, Settings, X } from 'lucide-react';
 import { Song } from '../utils/ultrastar';
 import { CanvasRenderer } from './CanvasRenderer';
 import type { PlayerState } from './CanvasRenderer';
 import { useAudioEngine } from '../hooks/useAudioEngine';
 import { syncTime, fixedTimestamp, suspendSync, handleNtpPong } from '../utils/ntp';
-import { Tournament } from './Tournament';
 import confetti from 'canvas-confetti';
 import QRCode from 'qrcode';
 
@@ -22,6 +21,8 @@ interface Member {
   nick: string;
   colour: string;
   id: number;
+  difficulty?: string;
+  isMic?: boolean;
 }
 
 interface PartyRoomProps {
@@ -56,14 +57,10 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
   const [isPlaying, setIsPlaying] = useState(false);
   const [loadingSong, setLoadingSong] = useState(false);
   const [countdown, setCountdown] = useState<number | null>(null);
-  const [scoreList, setScoreList] = useState<{ nick: string; score: number; verified: boolean }[]>([]);
+  const [scoreList, setScoreList] = useState<{ nick: string; score: number; verified: boolean; difficulty?: string }[]>([]);
   // playOnTV: true in 'computer' mode (host is a singer), false in 'con' mode (host is display only).
   // Stored only in a ref since mode never changes after mount.
   const playOnTVRef = useRef(mode === 'computer');
-
-  // Tournament
-  const [showTournament, setShowTournament] = useState(false);
-  const [tournamentMatchCallback, setTournamentMatchCallback] = useState<((s1: number, s2: number) => void) | null>(null);
 
   // Audio / WebRTC Voice Settings
   const [isVoiceSharing, setIsVoiceSharing] = useState(false);
@@ -194,7 +191,6 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
   const gameTimeRef = useRef(0);
   const isPlayingRef = useRef(false);
   const spectatorDelayRef = useRef(false);
-  const tournamentMatchCallbackRef = useRef<((s1: number, s2: number) => void) | null>(null);
 
   useEffect(() => {
     playersStateRef.current = playersState;
@@ -352,10 +348,6 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
     spectatorDelayRef.current = spectatorDelay;
   }, [spectatorDelay]);
 
-  useEffect(() => {
-    tournamentMatchCallbackRef.current = tournamentMatchCallback;
-  }, [tournamentMatchCallback]);
-
   // Early microphone permission request for computer mode
   useEffect(() => {
     if (mode === 'computer') {
@@ -446,7 +438,7 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
         case 'new_member':
           setMembers((prev) => ({
             ...prev,
-            [data.channel]: { nick: data.nick, colour: data.colour, id: data.id }
+            [data.channel]: { nick: data.nick, colour: data.colour, id: data.id, difficulty: data.difficulty, isMic: data.isMic }
           }));
           setPlayersState((prev) =>
             prev.map((p) => {
@@ -507,6 +499,26 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
             }));
           }
           break;
+
+        case 'scoreSubmitted': {
+          const songItem = activeSongItemRef.current;
+          if (songItem) {
+            fetch(`/api/songs/${songItem.id}/highscores`)
+              .then((res) => {
+                if (res.ok) {
+                  return res.json();
+                }
+                throw new Error('Failed to fetch rankings');
+              })
+              .then((rankings) => {
+                setScoreList(rankings);
+              })
+              .catch((e) => {
+                console.error('Error fetching rankings:', e);
+              });
+          }
+          break;
+        }
 
         case 'startGame':
           handleStartGame(data.time);
@@ -846,6 +858,7 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
           score: 0,
           notes: [],
           channel: myChannelRef.current,
+          difficulty: (myMember?.difficulty || 'normal') as any,
         });
       }
       Object.entries(membersRef.current)
@@ -860,6 +873,7 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
             score: 0,
             notes: [],
             channel: ch,
+            difficulty: (m.difficulty || 'normal') as any,
           });
         });
 
@@ -995,7 +1009,7 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
           if (exists) return player;
           
           const updatedNotes = [...player.notes, { time: currentBeat, note: note.number }];
-          const score = calculateIncrementalScore(activeSongRef.current!, player.part, updatedNotes);
+          const score = calculateIncrementalScore(activeSongRef.current!, player.part, updatedNotes, player.difficulty);
 
           return {
             ...player,
@@ -1021,7 +1035,7 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
   }, [isPlaying, activeTab]);
 
   // Real-time helper to map score in client
-  const calculateIncrementalScore = (song: Song, partIdx: number, sungNotes: { time: number; note: number }[]): number => {
+  const calculateIncrementalScore = (song: Song, partIdx: number, sungNotes: { time: number; note: number }[], difficulty?: string): number => {
     if (!song.parts[partIdx] || sungNotes.length === 0) return 0;
     const notesList = song.parts[partIdx].flatMap((l) => l.notes);
     if (notesList.length === 0) return 0;
@@ -1031,7 +1045,14 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
       const match = notesList.find((n) => sn.time >= n.beat && sn.time < n.beat + n.length);
       if (match) {
         const diff = Math.abs((sn.note % 12) - (match.pitch % 12));
-        const matchesPitch = diff <= 1 || diff >= 11;
+        let matchesPitch = false;
+        if (difficulty === 'easy') {
+          matchesPitch = diff <= 2 || diff >= 10;
+        } else if (difficulty === 'hard') {
+          matchesPitch = diff === 0;
+        } else {
+          matchesPitch = diff <= 1 || diff >= 11;
+        }
         if (matchesPitch || match.type === 'F') {
           hits += match.type === '*' ? 2 : 1;
         }
@@ -1053,7 +1074,7 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
               updatedNotes.push(rn);
             }
           });
-          const score = activeSongRef.current ? calculateIncrementalScore(activeSongRef.current, player.part, updatedNotes) : 0;
+          const score = activeSongRef.current ? calculateIncrementalScore(activeSongRef.current, player.part, updatedNotes, player.difficulty) : 0;
           return {
             ...player,
             notes: updatedNotes,
@@ -1080,7 +1101,7 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
           const exists = player.notes.some((n) => n.time === currentBeat);
           if (exists) return player;
           const updatedNotes = [...player.notes, { time: currentBeat, note: noteNumber }];
-          const score = calculateIncrementalScore(activeSongRef.current!, player.part, updatedNotes);
+          const score = calculateIncrementalScore(activeSongRef.current!, player.part, updatedNotes, player.difficulty);
 
           // Broadcast this matched note to other screens in the room
           socketRef.current?.send(JSON.stringify({
@@ -1105,34 +1126,54 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
     cleanupAudio();
     setActiveTab('results');
     
-    if (!activeSongItemRef.current) return;
+    const songItem = activeSongItemRef.current;
+    if (!songItem) return;
 
     // Send song finished event to socket
     socketRef.current?.send(JSON.stringify({ action: 'songFinished' }));
 
     const activePlayers = playersStateRef.current;
-    for (const player of activePlayers) {
+    const sortedMembers = Object.entries(membersRef.current).sort((a, b) => a[1].id - b[1].id);
+    const isCoordinator = mode === 'con' 
+      ? !playOnTVRef.current 
+      : (sortedMembers.length === 0 || sortedMembers[0][0] === myChannelRef.current);
+
+    // Filter players that this client is responsible for submitting:
+    // 1. Local players (player.channel === myChannelRef.current)
+    // 2. Phone mic players (membersRef.current[player.channel]?.isMic) IF this client is the room coordinator
+    const mySubmissions = activePlayers.filter((player) => {
+      if (!player.channel) return false;
+      if (player.channel === myChannelRef.current) return true;
+      const memberInfo = membersRef.current[player.channel];
+      return !!(isCoordinator && memberInfo && (memberInfo as any).isMic);
+    });
+
+    let didSubmit = false;
+    for (const player of mySubmissions) {
       try {
-        const response = await fetch(`/api/songs/${activeSongItemRef.current.id}/highscores`, {
+        const response = await fetch(`/api/songs/${songItem.id}/highscores`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             nick: player.nick,
             part: player.part,
-            replay_log: player.notes.map((n) => ({ time: n.time, note: n.note }))
+            replay_log: player.notes.map((n) => ({ time: n.time, note: n.note })),
+            difficulty: player.difficulty || 'normal'
           }),
         });
 
         if (response.ok) {
           confetti({ particleCount: 50, spread: 60 });
+          didSubmit = true;
         }
       } catch (e) {
         console.error(`Error submitting scoring verification for ${player.nick}:`, e);
       }
     }
 
+    // Always fetch rankings locally to display the current state
     try {
-      const scoresRes = await fetch(`/api/songs/${activeSongItemRef.current.id}/highscores`);
+      const scoresRes = await fetch(`/api/songs/${songItem.id}/highscores`);
       if (scoresRes.ok) {
         const rankings = await scoresRes.json();
         setScoreList(rankings);
@@ -1141,13 +1182,13 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
       console.error('Error fetching rankings:', e);
     }
 
-    // If this was a tournament match, invoke the callback
-    if (tournamentMatchCallbackRef.current) {
-      const p1 = activePlayers[0]?.score || 0;
-      const p2 = activePlayers[1]?.score || 0;
-      tournamentMatchCallbackRef.current(p1, p2);
-      setTournamentMatchCallback(null);
+    // If we submitted any scores, notify other clients so they can fetch updated rankings
+    if (didSubmit) {
+      socketRef.current?.send(JSON.stringify({
+        action: 'scoreSubmitted'
+      }));
     }
+
   };
 
   // Initiate gameplay triggers
@@ -1176,25 +1217,6 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
     }));
   };
 
-
-  const handleStartTournamentMatch = (_p1: string, _p2: string, callback: (s1: number, s2: number) => void) => {
-    setTournamentMatchCallback(() => callback);
-    setShowTournament(false);
-    
-    let songId = 0;
-    if (playlist.length > 0) {
-      songId = playlist[0];
-    } else if (songs.length > 0) {
-      songId = songs[0].id;
-    } else {
-      alert('Add songs to the playlist queue first!');
-      return;
-    }
-
-    socketRef.current?.send(JSON.stringify({ action: 'clearQueue' }));
-    socketRef.current?.send(JSON.stringify({ action: 'addToQueue', song: songId }));
-  };
-
   const filteredSongsList = songs.filter((s) =>
     s.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
     s.artist.toLowerCase().includes(searchQuery.toLowerCase())
@@ -1202,7 +1224,7 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
 
   return (
     <div className="party-room-container">
-      {(!audioInteractive || audioContextState === 'suspended') && (
+      {mode === 'con' && (!audioInteractive || audioContextState === 'suspended') && (
         <div style={{
           position: 'fixed',
           top: '20px',
@@ -1225,7 +1247,7 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
           cursor: 'pointer',
         }}>
           <span style={{ fontSize: '20px' }}>🔊</span>
-          <span>Click anywhere on this screen to enable audio playback & start synchronization!</span>
+          <span>Click anywhere on this screen to enable audio playback!</span>
         </div>
       )}
       {/* Top Navbar */}
@@ -1244,11 +1266,6 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
           >
             {isVoiceSharing ? <PhoneCall size={18} style={{ color: '#4ade80' }} /> : <PhoneOff size={18} />}
             <span>Voice Chat</span>
-          </button>
-
-          <button onClick={() => setShowTournament(true)} className="btn-nav">
-            <Award size={18} />
-            <span>Tournament</span>
           </button>
 
           <button onClick={onLeave} className="btn-leave">
@@ -1304,30 +1321,6 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
               <h3>
                 <Users size={18} /> Connected Singers ({Object.keys(members).length})
               </h3>
-              
-              {/* Mode indicator – replaces the old toggleable checkbox */}
-              {mode === 'con' ? (
-                <div style={{
-                  display: 'flex', alignItems: 'center', gap: '10px',
-                  padding: '10px 14px', marginBottom: '16px', borderRadius: '12px',
-                  background: 'rgba(99,102,241,0.08)', border: '1px solid rgba(99,102,241,0.25)',
-                  fontSize: '13px', color: '#c7d2fe',
-                }}>
-                  <Users size={15} style={{ flexShrink: 0, color: '#818cf8' }} />
-                  <span><strong>Con Mode</strong> — TV is display only. All players connect via phone.</span>
-                </div>
-              ) : (
-                <div style={{
-                  display: 'flex', alignItems: 'center', gap: '10px',
-                  padding: '10px 14px', marginBottom: '16px', borderRadius: '12px',
-                  background: 'rgba(192,132,252,0.06)', border: '1px solid rgba(192,132,252,0.2)',
-                  fontSize: '13px', color: '#e9d5ff',
-                }}>
-                  <Tv size={15} style={{ flexShrink: 0, color: '#c084fc' }} />
-                  <span><strong>Computer Mode</strong> — You are a singer using this device's mic.</span>
-                </div>
-              )}
-
               <div className="members-list">
                 {Object.entries(members)
                   .filter(([ch]) => mode === 'con' ? ch !== myChannelRef.current : true)
@@ -1341,6 +1334,38 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
                           <span className="member-nick">{m.nick}</span>
                           {isMe && mode === 'computer' && (
                             <span className="member-you-badge">You</span>
+                          )}
+                          {isMe ? (
+                            <select
+                              value={m.difficulty || 'normal'}
+                              onChange={(e) => {
+                                const newDiff = e.target.value;
+                                socketRef.current?.send(JSON.stringify({
+                                  action: 'setDifficulty',
+                                  difficulty: newDiff
+                                }));
+                              }}
+                              className="styled-select animate-hover"
+                              style={{ marginLeft: '8px', padding: '2px 4px', fontSize: '11px', height: '22px' }}
+                            >
+                              <option value="easy">Easy</option>
+                              <option value="normal">Normal</option>
+                              <option value="hard">Hard</option>
+                            </select>
+                          ) : (
+                            <span style={{
+                              fontSize: '10px',
+                              padding: '1px 5px',
+                              borderRadius: '4px',
+                              fontWeight: 'bold',
+                              marginLeft: '8px',
+                              textTransform: 'uppercase',
+                              color: m.difficulty === 'easy' ? '#4ade80' : m.difficulty === 'hard' ? '#f87171' : '#fbbf24',
+                              background: m.difficulty === 'easy' ? 'rgba(74,222,128,0.15)' : m.difficulty === 'hard' ? 'rgba(248,113,113,0.15)' : 'rgba(251,191,36,0.15)',
+                              border: m.difficulty === 'easy' ? '1px solid rgba(74,222,128,0.25)' : m.difficulty === 'hard' ? '1px solid rgba(248,113,113,0.25)' : '1px solid rgba(251,191,36,0.25)',
+                            }}>
+                              {m.difficulty || 'normal'}
+                            </span>
                           )}
                         </div>
                         {lobbySongParts.length > 1 && (
@@ -1746,7 +1771,25 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
                 {scoreList.map((score, idx) => (
                   <tr key={idx}>
                     <td>#{idx + 1}</td>
-                    <td>{score.nick}</td>
+                    <td>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <span>{score.nick}</span>
+                        {score.difficulty && (
+                          <span style={{
+                            fontSize: '9px',
+                            padding: '2px 6px',
+                            borderRadius: '4px',
+                            fontWeight: 'bold',
+                            textTransform: 'uppercase',
+                            color: score.difficulty === 'easy' ? '#4ade80' : score.difficulty === 'hard' ? '#f87171' : '#fbbf24',
+                            background: score.difficulty === 'easy' ? 'rgba(74,222,128,0.15)' : score.difficulty === 'hard' ? 'rgba(248,113,113,0.15)' : 'rgba(251,191,36,0.15)',
+                            border: score.difficulty === 'easy' ? '1px solid rgba(74,222,128,0.25)' : score.difficulty === 'hard' ? '1px solid rgba(248,113,113,0.25)' : '1px solid rgba(251,191,36,0.25)',
+                          }}>
+                            {score.difficulty}
+                          </span>
+                        )}
+                      </div>
+                    </td>
                     <td>{score.score.toLocaleString()}</td>
                     <td>{score.verified ? <span className="badge badge-verified">Verified</span> : 'Unverified'}</td>
                   </tr>
@@ -1767,14 +1810,6 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
         </div>
       )}
 
-      {/* Tournament Modal Overlay */}
-      {showTournament && (
-        <Tournament
-          initialPlayers={Object.values(members).map((m) => m.nick)}
-          onStartMatch={handleStartTournamentMatch}
-          onClose={() => setShowTournament(false)}
-        />
-      )}
     </div>
   );
 };

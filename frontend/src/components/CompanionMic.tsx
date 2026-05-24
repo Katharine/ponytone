@@ -13,6 +13,8 @@ interface Member {
   nick: string;
   colour: string;
   id: number;
+  difficulty?: string;
+  isMic?: boolean;
 }
 
 export const CompanionMic: React.FC<CompanionMicProps> = ({ partyId }) => {
@@ -161,7 +163,7 @@ export const CompanionMic: React.FC<CompanionMicProps> = ({ partyId }) => {
           case 'new_member':
             setMembers((prev) => ({
               ...prev,
-              [data.channel]: { nick: data.nick, colour: data.colour, id: data.id }
+              [data.channel]: { nick: data.nick, colour: data.colour, id: data.id, difficulty: data.difficulty, isMic: data.isMic }
             }));
             break;
           case 'member_left':
@@ -750,6 +752,20 @@ export const CompanionMic: React.FC<CompanionMicProps> = ({ partyId }) => {
                             <span style={{ fontSize: '14px', fontWeight: 500 }}>
                               {member.nick} {isMe && ' (You)'}
                             </span>
+                            {member.difficulty && (
+                              <span style={{
+                                fontSize: '8px',
+                                padding: '1px 4px',
+                                borderRadius: '3px',
+                                fontWeight: 'bold',
+                                textTransform: 'uppercase',
+                                color: member.difficulty === 'easy' ? '#4ade80' : member.difficulty === 'hard' ? '#f87171' : '#fbbf24',
+                                background: member.difficulty === 'easy' ? 'rgba(74,222,128,0.15)' : member.difficulty === 'hard' ? 'rgba(248,113,113,0.15)' : 'rgba(251,191,36,0.15)',
+                                border: member.difficulty === 'easy' ? '1px solid rgba(74,222,128,0.25)' : member.difficulty === 'hard' ? '1px solid rgba(248,113,113,0.25)' : '1px solid rgba(251,191,36,0.25)',
+                              }}>
+                                {member.difficulty}
+                              </span>
+                            )}
                           </div>
                           <span style={{
                             fontSize: '12px',
@@ -813,6 +829,61 @@ export const CompanionMic: React.FC<CompanionMicProps> = ({ partyId }) => {
                       </div>
                     </div>
                   )}
+
+                  {/* Vocal Difficulty Selection */}
+                  <div style={{
+                    width: '100%',
+                    borderRadius: '16px',
+                    background: 'rgba(255, 255, 255, 0.05)',
+                    border: '1px solid rgba(255, 255, 255, 0.1)',
+                    padding: '16px',
+                    textAlign: 'center',
+                    backdropFilter: 'blur(10px)',
+                    boxSizing: 'border-box',
+                    marginBottom: '20px',
+                  }}>
+                    <h4 style={{ margin: '0 0 12px 0', fontSize: '15px', color: '#c084fc', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                      Vocal Difficulty
+                    </h4>
+                    <div style={{ display: 'flex', gap: '8px', justifyContent: 'center' }}>
+                      {['easy', 'normal', 'hard'].map((diff) => {
+                        const myMember = members[effectiveChannel];
+                        const currentDiff = myMember?.difficulty || 'normal';
+                        const isSelected = currentDiff === diff;
+                        let activeColor = '#fbbf24'; // normal
+                        if (diff === 'easy') activeColor = '#4ade80';
+                        if (diff === 'hard') activeColor = '#f87171';
+
+                        return (
+                          <button
+                            key={diff}
+                            onClick={() => {
+                              socketRef.current?.send(JSON.stringify({
+                                action: 'setDifficulty',
+                                difficulty: diff,
+                              }));
+                            }}
+                            style={{
+                              flex: 1,
+                              padding: '10px 4px',
+                              borderRadius: '8px',
+                              border: isSelected ? `1px solid ${activeColor}` : '1px solid rgba(255, 255, 255, 0.1)',
+                              background: isSelected ? `rgba(255, 255, 255, 0.08)` : 'rgba(255, 255, 255, 0.02)',
+                              color: isSelected ? activeColor : '#a1a1aa',
+                              fontWeight: 'bold',
+                              textTransform: 'uppercase',
+                              fontSize: '12px',
+                              cursor: 'pointer',
+                              transition: 'all 0.2s',
+                              fontFamily: FONT,
+                            }}
+                          >
+                            {diff}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
 
                   <button
                     onClick={() => {

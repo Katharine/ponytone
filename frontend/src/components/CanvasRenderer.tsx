@@ -16,6 +16,7 @@ export interface PlayerState {
   score: number;
   notes: { time: number; note: number }[]; // Sung notes
   channel?: string;
+  difficulty?: 'easy' | 'normal' | 'hard';
 }
 
 interface CanvasRendererProps {
@@ -172,12 +173,19 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
       return lineMetricsRef.current[key];
     };
 
-    const matches = (actual: number, expected: number) => {
+    const matches = (actual: number, expected: number, difficulty: 'easy' | 'normal' | 'hard') => {
       const diff = Math.abs((actual % SEMITONES_PER_OCTAVE) - (expected % SEMITONES_PER_OCTAVE));
-      return diff <= 1 || diff >= 11;
+      if (difficulty === 'easy') {
+        return diff <= 2 || diff >= 10;
+      } else if (difficulty === 'hard') {
+        return diff === 0;
+      } else {
+        // 'normal'
+        return diff <= 1 || diff >= 11;
+      }
     };
 
-    const getSungLine = (line: SongLine, expected: Note, actual: { time: number; note: number }) => {
+    const getSungLine = (line: SongLine, expected: Note, actual: { time: number; note: number }, difficulty: 'easy' | 'normal' | 'hard') => {
       let { lowestNote } = getLineMetrics(line);
       lowestNote = ((lowestNote % SEMITONES_PER_OCTAVE) + SEMITONES_PER_OCTAVE) % SEMITONES_PER_OCTAVE;
       const actualNote = ((actual.note % SEMITONES_PER_OCTAVE) + SEMITONES_PER_OCTAVE) % SEMITONES_PER_OCTAVE;
@@ -192,7 +200,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
 
       const isSuccessful = actual.time >= expected.beat &&
         actual.time < expected.beat + expected.length &&
-        (expected.type === 'F' || matches(expected.pitch, actual.note) || matches(expected.pitch, actual.note - 5));
+        (expected.type === 'F' || matches(expected.pitch, actual.note, difficulty) || matches(expected.pitch, actual.note - 5, difficulty));
 
       return isSuccessful ? expectedLine : finalLine;
     };
@@ -411,8 +419,9 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
         const expected = line.getNoteNearBeat(note.time);
         if (!expected) return;
 
-        const rLine = getSungLine(line, expected, note);
-        const isMatching = expected.type === 'F' || matches(expected.pitch, note.note) || matches(expected.pitch, note.note - 5);
+        const diffSetting = player.difficulty || 'normal';
+        const rLine = getSungLine(line, expected, note, diffSetting);
+        const isMatching = expected.type === 'F' || matches(expected.pitch, note.note, diffSetting) || matches(expected.pitch, note.note - 5, diffSetting);
 
         if (rLine === lastRenderLine && lastWasMatching === isMatching && note.time === lastEnd! + 1) {
           lastEnd = note.time;

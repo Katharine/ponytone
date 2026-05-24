@@ -67,6 +67,7 @@ func HandleWebSocket(c *websocket.Conn) {
 		IsDisplay:     isDisplay,
 		TargetChannel: targetChan,
 		MemberID:      memberID,
+		Difficulty:    "normal",
 	}
 
 	// 1. If not a mic and not a display, write connection record to database
@@ -177,11 +178,13 @@ func HandleWebSocket(c *websocket.Conn) {
 
 				// Broadcast new member to others
 				room.BroadcastOthers(channelName, WSMessage{
-					Action:  "new_member",
-					Channel: channelName,
-					Nick:    client.Nick,
-					Colour:  client.Colour,
-					ID:      client.MemberID,
+					Action:     "new_member",
+					Channel:    channelName,
+					Nick:       client.Nick,
+					Colour:     client.Colour,
+					ID:         client.MemberID,
+					Difficulty: client.Difficulty,
+					IsMic:      client.IsMic,
 				})
 			} else if client.IsDisplay {
 				// Send current member list & playlist to the display client
@@ -196,6 +199,32 @@ func HandleWebSocket(c *websocket.Conn) {
 			}
 			broadcastReadyStates(room)
 			checkAndTriggerGameStart(room, partyID)
+
+		case "setDifficulty":
+			room.Mu.Lock()
+			isGameStarted := room.GameStarted
+			room.Mu.Unlock()
+			if !isGameStarted {
+				targetClient := client
+				if client.IsMic && client.TargetChannel != "" {
+					room.Mu.RLock()
+					if tc, ok := room.Clients[client.TargetChannel]; ok {
+						targetClient = tc
+					}
+					room.Mu.RUnlock()
+				}
+				room.Mu.Lock()
+				// Validate difficulty value
+				if wsMsg.Difficulty == "easy" || wsMsg.Difficulty == "normal" || wsMsg.Difficulty == "hard" {
+					targetClient.Difficulty = wsMsg.Difficulty
+				}
+				room.Mu.Unlock()
+
+				room.BroadcastAll(WSMessage{
+					Action:  "member_list",
+					Members: room.GetMemberList(),
+				})
+			}
 
 		case "registerPlayer":
 			client.Nick = wsMsg.Nick
@@ -241,11 +270,13 @@ func HandleWebSocket(c *websocket.Conn) {
 
 			// Broadcast new member to all room participants
 			room.BroadcastAll(WSMessage{
-				Action:  "new_member",
-				Channel: channelName,
-				Nick:    client.Nick,
-				Colour:  client.Colour,
-				ID:      client.MemberID,
+				Action:     "new_member",
+				Channel:    channelName,
+				Nick:       client.Nick,
+				Colour:     client.Colour,
+				ID:         client.MemberID,
+				Difficulty: client.Difficulty,
+				IsMic:      client.IsMic,
 			})
 
 			broadcastReadyStates(room)
@@ -477,6 +508,9 @@ func HandleWebSocket(c *websocket.Conn) {
 			wsMsg.Origin = channelName
 			room.BroadcastOthers(channelName, wsMsg)
 
+		case "scoreSubmitted":
+			wsMsg.Origin = channelName
+			room.BroadcastOthers(channelName, wsMsg)
 
 		case "sangNotes", "micPitch":
 			// Broadcast gameplay and pitch data to other room participants
