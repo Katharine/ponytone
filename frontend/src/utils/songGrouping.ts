@@ -27,9 +27,23 @@ export interface VariantSongItem {
  * e.g., "Neigh Anything (Duet) (Instrumental)" -> "Neigh Anything"
  */
 export function getBaseTitle(title: string): string {
-  // Matches any sequence of trailing parenthetical blocks at the end of the string
-  const base = title.replace(/(?:\s*\([^)]+\))+\s*$/, '');
-  return base.trim();
+  let currentTitle = title.trim();
+
+  while (true) {
+    const match = currentTitle.match(/\s*\(([^)]+)\)\s*$/);
+    if (!match) {
+      break;
+    }
+
+    const content = match[1].trim().toLowerCase();
+    if (content.startsWith('feat') || content.startsWith('ft')) {
+      break;
+    }
+
+    currentTitle = currentTitle.substring(0, match.index).trim();
+  }
+
+  return currentTitle;
 }
 
 /**
@@ -136,8 +150,12 @@ export function groupSongs(songs: SongItem[]): GroupedSong[] {
     }
   });
 
-  // Sort groups alphabetically by title
-  result.sort((a, b) => a.title.localeCompare(b.title));
+  // Sort groups alphabetically by artist, then by title
+  result.sort((a, b) => {
+    const artistCompare = a.artist.localeCompare(b.artist);
+    if (artistCompare !== 0) return artistCompare;
+    return a.title.localeCompare(b.title);
+  });
 
   return result;
 }
