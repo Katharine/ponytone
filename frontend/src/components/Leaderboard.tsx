@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { SONG_ASSETS_BASE_URL } from '../config';
 import { Award, ArrowLeft, Search, Music, Trophy } from 'lucide-react';
 import type { SongItem } from '../types';
-import { groupSongs, getBaseTitle } from '../utils/songGrouping';
+import { groupSongs, getRootTitle } from '../utils/songGrouping';
 
 interface HighScore {
   id: number;
@@ -59,8 +59,8 @@ export const Leaderboard: React.FC<LeaderboardProps> = ({ onBack, currentPath, n
     if (!selectedSong || songs.length === 0) return;
     const selectedSongItem = songs.find((s) => s.id === selectedSong);
     if (selectedSongItem) {
-      const base = getBaseTitle(selectedSongItem.title);
-      const groupKey = `${base.toLowerCase()}|||${selectedSongItem.artist.toLowerCase()}`;
+      const root = getRootTitle(selectedSongItem.title);
+      const groupKey = `${root.toLowerCase()}|||${selectedSongItem.artist.toLowerCase()}`;
       setExpandedGroups((prev) => ({ ...prev, [groupKey]: true }));
     }
   }, [selectedSong, songs]);
@@ -345,7 +345,8 @@ export const Leaderboard: React.FC<LeaderboardProps> = ({ onBack, currentPath, n
 
           <div className="song-selector-list">
             {filteredGroupedSongs.map((group) => {
-              const groupKey = `${group.baseTitle.toLowerCase()}|||${group.artist.toLowerCase()}`;
+              const root = getRootTitle(group.baseTitle);
+              const groupKey = `${root.toLowerCase()}|||${group.artist.toLowerCase()}`;
               
               // Expand if explicitly expanded, OR if searching and one of the variants in this group matches
               const isSearchMatch = searchQuery.trim() && group.isGroup && group.variants.some(v => 

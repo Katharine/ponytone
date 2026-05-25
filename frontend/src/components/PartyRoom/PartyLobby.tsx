@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { Plus, Trash2, Users } from 'lucide-react';
 import { SONG_ASSETS_BASE_URL } from '../../config';
 import type { SongItem, Member } from '../../types';
-import { groupSongs } from '../../utils/songGrouping';
+import { groupSongs, getRootTitle } from '../../utils/songGrouping';
 
 interface PartyLobbyProps {
   partyId: string;
@@ -66,7 +66,8 @@ export const PartyLobby: React.FC<PartyLobbyProps> = ({
 
   // Gets the currently selected variant ID for a grouped song
   const getActiveSelectedId = (group: any): number => {
-    const groupKey = `${group.baseTitle.toLowerCase()}|||${group.artist.toLowerCase()}`;
+    const root = getRootTitle(group.baseTitle);
+    const groupKey = `${root.toLowerCase()}|||${group.artist.toLowerCase()}`;
     if (selectedVariants[groupKey] !== undefined) {
       return selectedVariants[groupKey];
     }
@@ -132,7 +133,8 @@ export const PartyLobby: React.FC<PartyLobbyProps> = ({
                             <button
                               key={v.id}
                               onClick={() => {
-                                const groupKey = `${group.baseTitle.toLowerCase()}|||${group.artist.toLowerCase()}`;
+                                const root = getRootTitle(group.baseTitle);
+                                const groupKey = `${root.toLowerCase()}|||${group.artist.toLowerCase()}`;
                                 setSelectedVariants((prev) => ({ ...prev, [groupKey]: v.id }));
                               }}
                               className={`variant-chip ${isSelected ? 'active' : ''}`}

@@ -23,8 +23,18 @@ export interface VariantSongItem {
 }
 
 /**
- * Extracts the base title of a song by removing trailing parenthetical blocks
- * e.g., "Neigh Anything (Duet) (Instrumental)" -> "Neigh Anything"
+ * Strips ALL trailing parenthetical blocks from the end of the title
+ * e.g., "Just a Game (ft. Chi-Chi)" -> "Just a Game"
+ * e.g., "Just a Game (Duet)" -> "Just a Game"
+ */
+export function getRootTitle(title: string): string {
+  const root = title.replace(/(?:\s*\([^)]+\))+\s*$/, '');
+  return root.trim();
+}
+
+/**
+ * Extracts the base title by removing variants but keeping featured artist blocks (feat/ft)
+ * e.g., "Home (feat. ElieMonty & MEJM0123) (Duet)" -> "Home (feat. ElieMonty & MEJM0123)"
  */
 export function getBaseTitle(title: string): string {
   let currentTitle = title.trim();
@@ -37,7 +47,7 @@ export function getBaseTitle(title: string): string {
 
     const content = match[1].trim().toLowerCase();
     if (content.startsWith('feat') || content.startsWith('ft')) {
-      break;
+      break; // Keep the featured artist block
     }
 
     currentTitle = currentTitle.substring(0, match.index).trim();
@@ -47,33 +57,26 @@ export function getBaseTitle(title: string): string {
 }
 
 /**
- * Extracts the specific variant suffix and cleans it up into a readable label
- * e.g., "(Duet)" -> "Duet"
- * e.g., "(Instrumental) (as Gabby)" -> "Instrumental (as Gabby)"
+ * Cleans parentheticals in variant suffixes, omitting any feat/ft blocks
  */
-export function getVariantLabel(fullTitle: string, baseTitle: string): string {
-  if (fullTitle.trim().toLowerCase() === baseTitle.trim().toLowerCase()) {
-    return 'Standard';
-  }
-
-  const suffix = fullTitle.substring(baseTitle.length).trim();
-  
-  // Find all matches inside parenthesis
+function cleanSuffix(suffix: string): string {
   const matches: string[] = [];
   const regex = /\(([^)]+)\)/g;
   let match;
   while ((match = regex.exec(suffix)) !== null) {
-    matches.push(match[1]);
+    const content = match[1].trim();
+    if (!content.toLowerCase().startsWith('feat') && !content.toLowerCase().startsWith('ft')) {
+      matches.push(content);
+    }
   }
 
   if (matches.length === 0) {
-    return suffix;
+    return 'Standard';
   }
 
   if (matches.length > 1) {
     const first = matches[0];
     const second = matches[1];
-    // Check if the second block starts with "as " (e.g. "as Gabby", "as the CMCs")
     if (second.startsWith('as ')) {
       return `${first} (${second})`;
     }
@@ -84,15 +87,34 @@ export function getVariantLabel(fullTitle: string, baseTitle: string): string {
 }
 
 /**
- * Groups songs that share the same base title and artist.
- * If a group has only 1 song, it is treated as a flat item (isGroup = false) and shows its original title.
+ * Resolves the variant label relative to the group's representative base title
+ */
+export function getVariantLabel(fullTitle: string, baseTitle: string): string {
+  if (fullTitle.trim().toLowerCase() === baseTitle.trim().toLowerCase()) {
+    return 'Standard';
+  }
+
+  if (fullTitle.toLowerCase().startsWith(baseTitle.toLowerCase())) {
+    const suffix = fullTitle.substring(baseTitle.length).trim();
+    return cleanSuffix(suffix);
+  }
+
+  // If the base title is not a prefix, this variant dropped the feat/ft block.
+  // Extract all non-feat/ft parentheticals relative to the root title.
+  const root = getRootTitle(fullTitle);
+  const suffix = fullTitle.substring(root.length).trim();
+  return cleanSuffix(suffix);
+}
+
+/**
+ * Groups songs that share the same absolute root title and artist.
  */
 export function groupSongs(songs: SongItem[]): GroupedSong[] {
   const groupsMap = new Map<string, SongItem[]>();
 
   songs.forEach((song) => {
-    const base = getBaseTitle(song.title);
-    const key = `${base.toLowerCase()}|||${song.artist.toLowerCase()}`;
+    const root = getRootTitle(song.title);
+    const key = `${root.toLowerCase()}|||${song.artist.toLowerCase()}`;
     if (!groupsMap.has(key)) {
       groupsMap.set(key, []);
     }
@@ -102,11 +124,28 @@ export function groupSongs(songs: SongItem[]): GroupedSong[] {
   const result: GroupedSong[] = [];
 
   groupsMap.forEach((groupSongs, _key) => {
+    // Select the representative base title for the group.
+    // We prefer the base title that contains 'feat' or 'ft' if any song has it.
+    let representativeBaseTitle = '';
+    groupSongs.forEach((song) => {
+      const base = getBaseTitle(song.title);
+      const hasFeat = base.toLowerCase().includes('feat') || base.toLowerCase().includes('ft');
+      
+      if (!representativeBaseTitle) {
+        representativeBaseTitle = base;
+      } else {
+        const currentHasFeat = representativeBaseTitle.toLowerCase().includes('feat') || representativeBaseTitle.toLowerCase().includes('ft');
+        if (hasFeat && !currentHasFeat) {
+          representativeBaseTitle = base;
+        } else if (base.length > representativeBaseTitle.length) {
+          representativeBaseTitle = base;
+        }
+      }
+    });
+
     const firstSong = groupSongs[0];
-    const representativeBaseTitle = getBaseTitle(firstSong.title);
 
     if (groupSongs.length === 1) {
-      // Single version song - present flat using original full title
       result.push({
         isGroup: false,
         id: firstSong.id,
@@ -118,7 +157,6 @@ export function groupSongs(songs: SongItem[]): GroupedSong[] {
         variants: []
       });
     } else {
-      // Multiple variants! Group them.
       const variants: VariantSongItem[] = groupSongs.map((song) => {
         const label = getVariantLabel(song.title, representativeBaseTitle);
         return {
@@ -130,7 +168,7 @@ export function groupSongs(songs: SongItem[]): GroupedSong[] {
         };
       });
 
-      // Sort variants so "Standard" is first, then alphabetical
+      // Sort variants so "Standard" is first
       variants.sort((a, b) => {
         if (a.variantLabel === 'Standard') return -1;
         if (b.variantLabel === 'Standard') return 1;
