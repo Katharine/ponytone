@@ -27,13 +27,37 @@ export interface VariantSongItem {
  * e.g., "Just a Game (ft. Chi-Chi)" -> "Just a Game"
  * e.g., "Just a Game (Duet)" -> "Just a Game"
  */
+/**
+ * Strips variant trailing parentheticals, keeping blocks that are part of the main title (feat/ft, mix, cover)
+ * e.g., "Just a Game (ft. Chi-Chi)" -> "Just a Game"
+ * e.g., "Just a Game (Duet)" -> "Just a Game"
+ * e.g., "Discord (The Living Tombstone Remix) (Instrumental)" -> "Discord (The Living Tombstone Remix)"
+ */
 export function getRootTitle(title: string): string {
-  const root = title.replace(/(?:\s*\([^)]+\))+\s*$/, '');
-  return root.trim();
+  let currentTitle = title.trim();
+
+  while (true) {
+    const match = currentTitle.match(/\s*\(([^)]+)\)\s*$/);
+    if (!match) {
+      break;
+    }
+
+    const content = match[1].trim().toLowerCase();
+    
+    // If it contains mix or cover, we do NOT strip it (so they form separate main titles)
+    if (content.includes('mix') || content.includes('cover')) {
+      break;
+    }
+
+    // Otherwise, strip it (e.g. Duet, Instrumental, ft, feat)
+    currentTitle = currentTitle.substring(0, match.index).trim();
+  }
+
+  return currentTitle;
 }
 
 /**
- * Extracts the base title by removing variants but keeping featured artist blocks (feat/ft)
+ * Extracts the base title by removing variants but keeping featured artist blocks (feat/ft) and mix/cover blocks
  * e.g., "Home (feat. ElieMonty & MEJM0123) (Duet)" -> "Home (feat. ElieMonty & MEJM0123)"
  */
 export function getBaseTitle(title: string): string {
@@ -46,8 +70,13 @@ export function getBaseTitle(title: string): string {
     }
 
     const content = match[1].trim().toLowerCase();
-    if (content.startsWith('feat') || content.startsWith('ft')) {
-      break; // Keep the featured artist block
+    if (
+      content.startsWith('feat') ||
+      content.startsWith('ft') ||
+      content.includes('mix') ||
+      content.includes('cover')
+    ) {
+      break; // Keep featured artist, mix, or cover blocks
     }
 
     currentTitle = currentTitle.substring(0, match.index).trim();
@@ -57,7 +86,7 @@ export function getBaseTitle(title: string): string {
 }
 
 /**
- * Cleans parentheticals in variant suffixes, omitting any feat/ft blocks
+ * Cleans parentheticals in variant suffixes, omitting any feat/ft or mix/cover blocks
  */
 function cleanSuffix(suffix: string): string {
   const matches: string[] = [];
@@ -65,7 +94,13 @@ function cleanSuffix(suffix: string): string {
   let match;
   while ((match = regex.exec(suffix)) !== null) {
     const content = match[1].trim();
-    if (!content.toLowerCase().startsWith('feat') && !content.toLowerCase().startsWith('ft')) {
+    const lower = content.toLowerCase();
+    if (
+      !lower.startsWith('feat') &&
+      !lower.startsWith('ft') &&
+      !lower.includes('mix') &&
+      !lower.includes('cover')
+    ) {
       matches.push(content);
     }
   }
