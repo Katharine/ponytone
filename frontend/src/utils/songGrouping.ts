@@ -86,24 +86,52 @@ export function getBaseTitle(title: string): string {
 }
 
 /**
- * Cleans parentheticals in variant suffixes, omitting any feat/ft or mix/cover blocks
+ * Extract list of parenthetical contents relative to a root string
  */
-function cleanSuffix(suffix: string): string {
+function getParentheticals(title: string, root: string): string[] {
+  if (title.length <= root.length) return [];
+  const suffix = title.substring(root.length).trim();
   const matches: string[] = [];
   const regex = /\(([^)]+)\)/g;
   let match;
   while ((match = regex.exec(suffix)) !== null) {
-    const content = match[1].trim();
+    matches.push(match[1].trim());
+  }
+  return matches;
+}
+
+/**
+ * Finds the longest common prefix of string arrays
+ */
+function findCommonPrefix(arrays: string[][]): string[] {
+  if (arrays.length === 0) return [];
+  const first = arrays[0];
+  const common: string[] = [];
+  for (let i = 0; i < first.length; i++) {
+    const val = first[i];
+    const isCommon = arrays.every(arr => arr[i] === val);
+    if (isCommon) {
+      common.push(val);
+    } else {
+      break;
+    }
+  }
+  return common;
+}
+
+/**
+ * Cleans lists of parentheticals into a readable suffix label, skipping feat/ft/mix/cover
+ */
+function cleanSuffixList(list: string[]): string {
+  const matches = list.filter(content => {
     const lower = content.toLowerCase();
-    if (
+    return (
       !lower.startsWith('feat') &&
       !lower.startsWith('ft') &&
       !lower.includes('mix') &&
       !lower.includes('cover')
-    ) {
-      matches.push(content);
-    }
-  }
+    );
+  });
 
   if (matches.length === 0) {
     return 'Standard';
@@ -119,26 +147,6 @@ function cleanSuffix(suffix: string): string {
   }
 
   return matches[0];
-}
-
-/**
- * Resolves the variant label relative to the group's representative base title
- */
-export function getVariantLabel(fullTitle: string, baseTitle: string): string {
-  if (fullTitle.trim().toLowerCase() === baseTitle.trim().toLowerCase()) {
-    return 'Standard';
-  }
-
-  if (fullTitle.toLowerCase().startsWith(baseTitle.toLowerCase())) {
-    const suffix = fullTitle.substring(baseTitle.length).trim();
-    return cleanSuffix(suffix);
-  }
-
-  // If the base title is not a prefix, this variant dropped the feat/ft block.
-  // Extract all non-feat/ft parentheticals relative to the root title.
-  const root = getRootTitle(fullTitle);
-  const suffix = fullTitle.substring(root.length).trim();
-  return cleanSuffix(suffix);
 }
 
 /**
@@ -159,8 +167,19 @@ export function groupSongs(songs: SongItem[]): GroupedSong[] {
   const result: GroupedSong[] = [];
 
   groupsMap.forEach((groupSongs, _key) => {
-    // Select the representative base title for the group.
-    // We prefer the base title that contains 'feat' or 'ft' if any song has it.
+    const firstSong = groupSongs[0];
+    const groupRoot = getRootTitle(firstSong.title);
+
+    // Extract parentheticals for all songs relative to the group root
+    const parentheticalsList = groupSongs.map(song => getParentheticals(song.title, groupRoot));
+    const commonParentheticals = findCommonPrefix(parentheticalsList);
+
+    // Build commonBase title including common parentheticals
+    const commonBase = commonParentheticals.length > 0
+      ? `${groupRoot} (${commonParentheticals.join(') (')})`
+      : groupRoot;
+
+    // Find the standard representative base title from the group
     let representativeBaseTitle = '';
     groupSongs.forEach((song) => {
       const base = getBaseTitle(song.title);
@@ -178,7 +197,11 @@ export function groupSongs(songs: SongItem[]): GroupedSong[] {
       }
     });
 
-    const firstSong = groupSongs[0];
+    // Merge representativeBaseTitle and commonBase:
+    // representativeBaseTitle should always preserve at least the commonBase prefix
+    const groupBaseTitle = representativeBaseTitle.toLowerCase().includes(commonBase.toLowerCase())
+      ? representativeBaseTitle
+      : commonBase;
 
     if (groupSongs.length === 1) {
       result.push({
@@ -188,12 +211,15 @@ export function groupSongs(songs: SongItem[]): GroupedSong[] {
         artist: firstSong.artist,
         cover: firstSong.cover,
         songItem: firstSong,
-        baseTitle: representativeBaseTitle,
+        baseTitle: groupBaseTitle,
         variants: []
       });
     } else {
       const variants: VariantSongItem[] = groupSongs.map((song) => {
-        const label = getVariantLabel(song.title, representativeBaseTitle);
+        const songP = getParentheticals(song.title, groupRoot);
+        const remaining = songP.slice(commonParentheticals.length);
+        const label = cleanSuffixList(remaining);
+
         return {
           id: song.id,
           fullTitle: song.title,
@@ -213,11 +239,11 @@ export function groupSongs(songs: SongItem[]): GroupedSong[] {
       result.push({
         isGroup: true,
         id: variants[0].id,
-        title: representativeBaseTitle,
+        title: groupBaseTitle,
         artist: firstSong.artist,
         cover: firstSong.cover,
         songItem: firstSong,
-        baseTitle: representativeBaseTitle,
+        baseTitle: groupBaseTitle,
         variants
       });
     }
