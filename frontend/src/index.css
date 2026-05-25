@@ -558,6 +558,62 @@ body {
   background: rgba(192, 132, 252, 0.15);
   border-color: var(--accent-purple);
 }
+.song-group-container {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.song-select-btn.group-header-btn.active-group {
+  border-color: rgba(192, 132, 252, 0.4);
+  background: rgba(255, 255, 255, 0.03);
+}
+.versions-badge {
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #a1a1aa;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.caret-arrow {
+  display: inline-block;
+  font-size: 9px;
+  color: #a1a1aa;
+  transition: transform 0.2s ease;
+  padding: 4px;
+}
+.caret-arrow.expanded {
+  transform: rotate(90deg);
+}
+.song-group-variants {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-left: 16px;
+  border-left: 1px dashed rgba(255, 255, 255, 0.08);
+  margin-left: 36px;
+  margin-top: 2px;
+  margin-bottom: 6px;
+}
+.sub-variant-btn {
+  padding: 8px 12px !important;
+  font-size: 13px !important;
+  background: rgba(255, 255, 255, 0.01) !important;
+  border-color: rgba(255, 255, 255, 0.04) !important;
+  gap: 8px !important;
+}
+.sub-variant-btn:hover {
+  background: rgba(255, 255, 255, 0.05) !important;
+}
+.sub-variant-btn.active {
+  background: rgba(192, 132, 252, 0.15) !important;
+  border-color: var(--accent-purple) !important;
+}
+.sub-variant-icon {
+  color: #c084fc;
+  opacity: 0.6;
+}
 .song-thumbnail {
   width: 44px;
   height: 44px;

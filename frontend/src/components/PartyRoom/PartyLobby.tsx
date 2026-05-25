@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Plus, Trash2, Users } from 'lucide-react';
 import { SONG_ASSETS_BASE_URL } from '../../config';
 import type { SongItem, Member } from '../../types';
+import { groupSongs } from '../../utils/songGrouping';
 
 interface PartyLobbyProps {
   partyId: string;
@@ -39,11 +40,51 @@ export const PartyLobby: React.FC<PartyLobbyProps> = ({
   handleLobbyPartChange,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedVariants, setSelectedVariants] = useState<Record<string, number>>({});
 
-  const filteredSongsList = songs.filter((s) =>
-    s.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    s.artist.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  // Group all catalog songs
+  const groupedSongs = useMemo(() => groupSongs(songs), [songs]);
+
+  // Filter groups based on search query
+  const filteredGroupedSongs = useMemo(() => {
+    const query = searchQuery.toLowerCase().trim();
+    if (!query) return groupedSongs;
+
+    return groupedSongs.filter((group) => {
+      if (group.title.toLowerCase().includes(query) || group.artist.toLowerCase().includes(query)) {
+        return true;
+      }
+      if (group.isGroup) {
+        return group.variants.some((v) =>
+          v.fullTitle.toLowerCase().includes(query) ||
+          v.variantLabel.toLowerCase().includes(query)
+        );
+      }
+      return false;
+    });
+  }, [groupedSongs, searchQuery]);
+
+  // Gets the currently selected variant ID for a grouped song
+  const getActiveSelectedId = (group: any): number => {
+    const groupKey = `${group.baseTitle.toLowerCase()}|||${group.artist.toLowerCase()}`;
+    if (selectedVariants[groupKey] !== undefined) {
+      return selectedVariants[groupKey];
+    }
+
+    // Auto-preselect variant matching search query (e.g. if searching "duet", auto-select "Duet" chip)
+    if (searchQuery.trim()) {
+      const query = searchQuery.toLowerCase().trim();
+      const matchingVariant = group.variants.find((v: any) =>
+        v.variantLabel.toLowerCase().includes(query) ||
+        v.fullTitle.toLowerCase().includes(query)
+      );
+      if (matchingVariant) {
+        return matchingVariant.id;
+      }
+    }
+
+    return group.variants[0].id;
+  };
 
   return (
     <div className="lobby-layout-grid animate-fade-in">
@@ -58,27 +99,68 @@ export const PartyLobby: React.FC<PartyLobbyProps> = ({
             className="styled-input"
           />
           <div className="song-catalog-scroll">
-            {filteredSongsList.map((song) => (
-              <div key={song.id} className="song-list-item">
-                <img
-                  src={`${SONG_ASSETS_BASE_URL}/${song.id}/${song.cover || 'cover.png'}`}
-                  alt=""
-                  onError={(e) => {
-                    const img = e.target as HTMLImageElement;
-                    img.onerror = null;
-                    img.src = '/favicon.svg';
-                  }}
-                  className="song-cover"
-                />
-                <div className="song-metadata">
-                  <span className="title">{song.title}</span>
-                  <span className="artist">{song.artist}</span>
+            {filteredGroupedSongs.map((group) => {
+              const hasVariants = group.isGroup;
+              const selectedId = hasVariants ? getActiveSelectedId(group) : group.id;
+              
+              // Resolve cover image from either the single song or the selected variant
+              const activeCoverSongId = selectedId;
+              const coverFilename = hasVariants 
+                ? (group.variants.find((v: any) => v.id === selectedId)?.cover || 'cover.png')
+                : (group.cover || 'cover.png');
+
+              return (
+                <div key={group.isGroup ? `group-${group.baseTitle}-${group.artist}` : `song-${group.id}`} className="song-list-item">
+                  <img
+                    src={`${SONG_ASSETS_BASE_URL}/${activeCoverSongId}/${coverFilename}`}
+                    alt=""
+                    onError={(e) => {
+                      const img = e.target as HTMLImageElement;
+                      img.onerror = null;
+                      img.src = '/favicon.svg';
+                    }}
+                    className="song-cover"
+                  />
+                  <div className="song-metadata">
+                    <span className="title">{group.title}</span>
+                    <span className="artist">{group.artist}</span>
+                    {hasVariants && (
+                      <div className="variant-chips-container" style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '6px' }}>
+                        {group.variants.map((v: any) => {
+                          const isSelected = selectedId === v.id;
+                          return (
+                            <button
+                              key={v.id}
+                              onClick={() => {
+                                const groupKey = `${group.baseTitle.toLowerCase()}|||${group.artist.toLowerCase()}`;
+                                setSelectedVariants((prev) => ({ ...prev, [groupKey]: v.id }));
+                              }}
+                              className={`variant-chip ${isSelected ? 'active' : ''}`}
+                              style={{
+                                padding: '3px 8px',
+                                fontSize: '10px',
+                                borderRadius: '6px',
+                                background: isSelected ? 'rgba(192, 132, 252, 0.2)' : 'rgba(255, 255, 255, 0.04)',
+                                border: isSelected ? '1px solid rgba(192, 132, 252, 0.5)' : '1px solid rgba(255, 255, 255, 0.08)',
+                                color: isSelected ? '#e9d5ff' : '#a1a1aa',
+                                cursor: 'pointer',
+                                transition: 'all 0.2s',
+                                fontWeight: isSelected ? 'bold' : 'normal',
+                              }}
+                            >
+                              {v.variantLabel}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                  <button onClick={() => addToQueue(selectedId)} className="btn-add">
+                    <Plus size={16} /> Add to Queue
+                  </button>
                 </div>
-                <button onClick={() => addToQueue(song.id)} className="btn-add">
-                  <Plus size={16} /> Add to Queue
-                </button>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </section>
       </div>

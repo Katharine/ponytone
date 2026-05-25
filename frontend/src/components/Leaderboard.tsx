@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { SONG_ASSETS_BASE_URL } from '../config';
 import { Award, ArrowLeft, Search, Music, Trophy } from 'lucide-react';
 import type { SongItem } from '../types';
+import { groupSongs, getBaseTitle } from '../utils/songGrouping';
 
 interface HighScore {
   id: number;
@@ -29,6 +30,44 @@ export const Leaderboard: React.FC<LeaderboardProps> = ({ onBack, currentPath, n
   const [loadingGlobal, setLoadingGlobal] = useState(true);
   const [loadingSong, setLoadingSong] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
+
+  // Grouped songs selector
+  const groupedSongs = useMemo(() => groupSongs(songs), [songs]);
+
+  // Filter grouped songs
+  const filteredGroupedSongs = useMemo(() => {
+    const query = searchQuery.toLowerCase().trim();
+    if (!query) return groupedSongs;
+
+    return groupedSongs.filter((group) => {
+      if (group.title.toLowerCase().includes(query) || group.artist.toLowerCase().includes(query)) {
+        return true;
+      }
+      if (group.isGroup) {
+        return group.variants.some((v) =>
+          v.fullTitle.toLowerCase().includes(query) ||
+          v.variantLabel.toLowerCase().includes(query)
+        );
+      }
+      return false;
+    });
+  }, [groupedSongs, searchQuery]);
+
+  // Auto-expand group containing the currently selected song (from URL query parameter/path)
+  useEffect(() => {
+    if (!selectedSong || songs.length === 0) return;
+    const selectedSongItem = songs.find((s) => s.id === selectedSong);
+    if (selectedSongItem) {
+      const base = getBaseTitle(selectedSongItem.title);
+      const groupKey = `${base.toLowerCase()}|||${selectedSongItem.artist.toLowerCase()}`;
+      setExpandedGroups((prev) => ({ ...prev, [groupKey]: true }));
+    }
+  }, [selectedSong, songs]);
+
+  const toggleGroup = (groupKey: string) => {
+    setExpandedGroups((prev) => ({ ...prev, [groupKey]: !prev[groupKey] }));
+  };
 
   // Fetch Songs on Mount
   useEffect(() => {
@@ -92,11 +131,6 @@ export const Leaderboard: React.FC<LeaderboardProps> = ({ onBack, currentPath, n
         setLoadingSong(false);
       });
   }, [selectedSong, selectedDifficulty]);
-
-  const filteredSongs = songs.filter((song) =>
-    song.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    song.artist.toLowerCase().includes(searchQuery.toLowerCase())
-  );
 
   const currentSong = songs.find((s) => s.id === selectedSong);
 
@@ -310,28 +344,92 @@ export const Leaderboard: React.FC<LeaderboardProps> = ({ onBack, currentPath, n
           </div>
 
           <div className="song-selector-list">
-            {filteredSongs.map((song) => (
-              <button
-                key={song.id}
-                onClick={() => handleSelectSong(song.id)}
-                className={`song-select-btn ${selectedSong === song.id ? 'active' : ''}`}
-              >
-                <img
-                  src={`${SONG_ASSETS_BASE_URL}/${song.id}/${song.cover || 'cover.png'}`}
-                  alt=""
-                  onError={(e) => {
-                    const img = e.target as HTMLImageElement;
-                    img.onerror = null;
-                    img.src = '/favicon.svg';
-                  }}
-                  className="song-thumbnail"
-                />
-                <div className="song-info">
-                  <div className="title">{song.title}</div>
-                  <div className="artist">{song.artist}</div>
+            {filteredGroupedSongs.map((group) => {
+              const groupKey = `${group.baseTitle.toLowerCase()}|||${group.artist.toLowerCase()}`;
+              
+              // Expand if explicitly expanded, OR if searching and one of the variants in this group matches
+              const isSearchMatch = searchQuery.trim() && group.isGroup && group.variants.some(v => 
+                v.variantLabel.toLowerCase().includes(searchQuery.toLowerCase().trim()) || 
+                v.fullTitle.toLowerCase().includes(searchQuery.toLowerCase().trim())
+              );
+              const isExpanded = !!(expandedGroups[groupKey] || isSearchMatch);
+
+              if (!group.isGroup) {
+                return (
+                  <button
+                    key={group.id}
+                    onClick={() => handleSelectSong(group.id)}
+                    className={`song-select-btn ${selectedSong === group.id ? 'active' : ''}`}
+                  >
+                    <img
+                      src={`${SONG_ASSETS_BASE_URL}/${group.id}/${group.cover || 'cover.png'}`}
+                      alt=""
+                      onError={(e) => {
+                        const img = e.target as HTMLImageElement;
+                        img.onerror = null;
+                        img.src = '/favicon.svg';
+                      }}
+                      className="song-thumbnail"
+                    />
+                    <div className="song-info">
+                      <div className="title">{group.title}</div>
+                      <div className="artist">{group.artist}</div>
+                    </div>
+                  </button>
+                );
+              }
+
+              const isGroupActive = group.variants.some(v => v.id === selectedSong);
+
+              return (
+                <div key={groupKey} className="song-group-container">
+                  <button
+                    onClick={() => toggleGroup(groupKey)}
+                    className={`song-select-btn group-header-btn ${isGroupActive ? 'active-group' : ''}`}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: 1 }}>
+                      <img
+                        src={`${SONG_ASSETS_BASE_URL}/${group.variants[0].id}/${group.variants[0].cover || 'cover.png'}`}
+                        alt=""
+                        onError={(e) => {
+                          const img = e.target as HTMLImageElement;
+                          img.onerror = null;
+                          img.src = '/favicon.svg';
+                        }}
+                        className="song-thumbnail"
+                      />
+                      <div className="song-info" style={{ flex: 1 }}>
+                        <div className="title">{group.title}</div>
+                        <div className="artist">{group.artist}</div>
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <span className="versions-badge">
+                        {group.variants.length} versions
+                      </span>
+                      <span className={`caret-arrow ${isExpanded ? 'expanded' : ''}`}>
+                        ▶
+                      </span>
+                    </div>
+                  </button>
+
+                  {isExpanded && (
+                    <div className="song-group-variants">
+                      {group.variants.map((v) => (
+                        <button
+                          key={v.id}
+                          onClick={() => handleSelectSong(v.id)}
+                          className={`song-select-btn sub-variant-btn ${selectedSong === v.id ? 'active' : ''}`}
+                        >
+                          <Music size={12} className="sub-variant-icon" />
+                          <span className="variant-label">{v.variantLabel}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
-              </button>
-            ))}
+              );
+            })}
           </div>
 
         </section>
