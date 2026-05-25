@@ -365,14 +365,13 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
           <div className="nav-brand">
             <Music size={24} style={{ color: '#c084fc' }} />
             <span>Ponytone Lobby: <strong>{partyId}</strong></span>
-          </div>
-          
-          <div className="nav-controls">
             <button onClick={handleCopyLink} className="btn-nav" title="Copy Invite Link">
               {copiedLink ? <Check size={18} style={{ color: '#4ade80' }} /> : <Copy size={18} />}
               <span>{copiedLink ? 'Copied!' : 'Copy Link'}</span>
             </button>
-
+          </div>
+          
+          <div className="nav-controls">
             <button onClick={onLeave} className="btn-leave">
               Leave Room
             </button>
