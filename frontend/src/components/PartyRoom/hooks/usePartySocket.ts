@@ -53,6 +53,8 @@ export function usePartySocket({
   const activeSongRef = useRef<Song | null>(null);
   const activeSongItemRef = useRef<SongItem | null>(null);
   const isPlayingRef = useRef(false);
+  const onLoadTrackRef = useRef(onLoadTrack);
+  const onStartGameRef = useRef(onStartGame);
 
   // Sync refs
   useEffect(() => { membersRef.current = members; }, [members]);
@@ -61,6 +63,8 @@ export function usePartySocket({
   useEffect(() => { playersStateRef.current = playersState; }, [playersState]);
   useEffect(() => { activeSongRef.current = activeSong; }, [activeSong]);
   useEffect(() => { activeSongItemRef.current = activeSongItem; }, [activeSongItem]);
+  useEffect(() => { onLoadTrackRef.current = onLoadTrack; }, [onLoadTrack]);
+  useEffect(() => { onStartGameRef.current = onStartGame; }, [onStartGame]);
 
   // Fetch song duet parts in the lobby
   useEffect(() => {
@@ -234,7 +238,7 @@ export function usePartySocket({
           setPlayersReadyState({});
           suspendSync(true);
           isPlayingRef.current = false;
-          onLoadTrack(data.song, data.part || 0);
+          onLoadTrackRef.current(data.song, data.part || 0);
           break;
         case 'returnedToLobby':
           setPlayersReadyState({});
@@ -265,7 +269,7 @@ export function usePartySocket({
         }
         case 'startGame':
           isPlayingRef.current = true;
-          onStartGame(data.time);
+          onStartGameRef.current(data.time);
           break;
         case 'sangNotes':
           updatePlayerPitches(data.channel || data.origin, data.notes);
