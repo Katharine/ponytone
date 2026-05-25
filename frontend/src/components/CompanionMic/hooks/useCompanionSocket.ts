@@ -21,7 +21,7 @@ export function useCompanionSocket(partyId: string) {
   const [assignedPartName, setAssignedPartName] = useState('');
   const [duetPartsCount, setDuetPartsCount] = useState(0);
   const [duetPartNames, setDuetPartNames] = useState<string[]>([]);
-  const [selectedPartIndex, setSelectedPartIndex] = useState(0);
+  const [selectedPartIndex, setSelectedPartIndex] = useState(-1);
 
   const [myChannel, setMyChannel] = useState('');
 
@@ -37,6 +37,24 @@ export function useCompanionSocket(partyId: string) {
     playersLoadProgress,
     handleCommonSocketMessage,
   } = usePartyState();
+
+  // Auto-select default duet part when duet parts or members change to avoid stale or unselected state
+  useEffect(() => {
+    if (duetPartsCount <= 1 || !myChannel) return;
+
+    const memberEntries = Object.entries(members);
+    const myIndex = memberEntries.findIndex(([ch]) => ch === myChannel);
+    if (myIndex !== -1) {
+      const defaultPart = myIndex % duetPartsCount;
+      setSelectedPartIndex((current) => {
+        // Keep current valid selection if it exists
+        if (current >= 0 && current < duetPartsCount) {
+          return current;
+        }
+        return defaultPart;
+      });
+    }
+  }, [duetPartsCount, members, myChannel]);
 
   const handlePitch = (note: DetectedNote) => {
     if (note.number !== null && socketRef.current?.readyState === WebSocket.OPEN) {
@@ -189,7 +207,7 @@ export function useCompanionSocket(partyId: string) {
             setAssignedPartName('');
             setDuetPartsCount(0);
             setDuetPartNames([]);
-            setSelectedPartIndex(0);
+            setSelectedPartIndex(-1);
             stopAudioEngine();
             suspendSync(false);
             break;
