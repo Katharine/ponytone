@@ -89,86 +89,8 @@ export const PartyLobby: React.FC<PartyLobbyProps> = ({
 
   return (
     <div className="lobby-layout-grid animate-fade-in">
-      {/* Left panel: Song selection and search */}
+      {/* Left panel: Active members & Current queue */}
       <div className="lobby-left-column">
-        <section className="glass-panel search-section">
-          <input
-            type="text"
-            placeholder="Search catalog by title or artist..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="styled-input"
-          />
-          <div className="song-catalog-scroll">
-            {filteredGroupedSongs.map((group) => {
-              const hasVariants = group.isGroup;
-              const selectedId = hasVariants ? getActiveSelectedId(group) : group.id;
-              
-              // Resolve cover image from either the single song or the selected variant
-              const activeCoverSongId = selectedId;
-              const coverFilename = hasVariants 
-                ? (group.variants.find((v: any) => v.id === selectedId)?.cover || 'cover.png')
-                : (group.cover || 'cover.png');
-
-              return (
-                <div key={group.isGroup ? `group-${group.baseTitle}-${group.artist}` : `song-${group.id}`} className="song-list-item">
-                  <img
-                    src={`${SONG_ASSETS_BASE_URL}/${activeCoverSongId}/${coverFilename}`}
-                    alt=""
-                    onError={(e) => {
-                      const img = e.target as HTMLImageElement;
-                      img.onerror = null;
-                      img.src = '/favicon.svg';
-                    }}
-                    className="song-cover"
-                  />
-                  <div className="song-metadata">
-                    <span className="title">{group.title}</span>
-                    <span className="artist">{group.artist}</span>
-                    {hasVariants && (
-                      <div className="variant-chips-container" style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '6px' }}>
-                        {group.variants.map((v: any) => {
-                          const isSelected = selectedId === v.id;
-                          return (
-                            <button
-                              key={v.id}
-                              onClick={() => {
-                                const root = getRootTitle(group.baseTitle);
-                                const groupKey = `${root.toLowerCase()}|||${group.artist.toLowerCase()}`;
-                                setSelectedVariants((prev) => ({ ...prev, [groupKey]: v.id }));
-                              }}
-                              className={`variant-chip ${isSelected ? 'active' : ''}`}
-                              style={{
-                                padding: '3px 8px',
-                                fontSize: '10px',
-                                borderRadius: '6px',
-                                background: isSelected ? 'rgba(192, 132, 252, 0.2)' : 'rgba(255, 255, 255, 0.04)',
-                                border: isSelected ? '1px solid rgba(192, 132, 252, 0.5)' : '1px solid rgba(255, 255, 255, 0.08)',
-                                color: isSelected ? '#e9d5ff' : '#a1a1aa',
-                                cursor: 'pointer',
-                                transition: 'all 0.2s',
-                                fontWeight: isSelected ? 'bold' : 'normal',
-                              }}
-                            >
-                              {v.variantLabel}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                  <button onClick={() => addToQueue(selectedId)} className="btn-add">
-                    <Plus size={16} /> Add to Queue
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      </div>
-
-      {/* Right panel: Active members & Current queue */}
-      <div className="lobby-right-column">
         {/* Connected players */}
         <section className="glass-panel members-section">
           <h3>
@@ -328,6 +250,84 @@ export const PartyLobby: React.FC<PartyLobbyProps> = ({
               })}
             </div>
           )}
+        </section>
+      </div>
+
+      {/* Right panel: Song selection and search */}
+      <div className="lobby-right-column">
+        <section className="glass-panel search-section">
+          <input
+            type="text"
+            placeholder="Search catalog by title or artist..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="styled-input"
+          />
+          <div className="song-catalog-scroll">
+            {filteredGroupedSongs.map((group) => {
+              const hasVariants = group.isGroup;
+              const selectedId = hasVariants ? getActiveSelectedId(group) : group.id;
+              
+              // Resolve cover image from either the single song or the selected variant
+              const activeCoverSongId = selectedId;
+              const coverFilename = hasVariants 
+                ? (group.variants.find((v: any) => v.id === selectedId)?.cover || 'cover.png')
+                : (group.cover || 'cover.png');
+
+              return (
+                <div key={group.isGroup ? `group-${group.baseTitle}-${group.artist}` : `song-${group.id}`} className="song-list-item">
+                  <img
+                    src={`${SONG_ASSETS_BASE_URL}/${activeCoverSongId}/${coverFilename}`}
+                    alt=""
+                    onError={(e) => {
+                      const img = e.target as HTMLImageElement;
+                      img.onerror = null;
+                      img.src = '/favicon.svg';
+                    }}
+                    className="song-cover"
+                  />
+                  <div className="song-metadata">
+                    <span className="title">{group.title}</span>
+                    <span className="artist">{group.artist}</span>
+                    {hasVariants && (
+                      <div className="variant-chips-container" style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '6px' }}>
+                        {group.variants.map((v: any) => {
+                          const isSelected = selectedId === v.id;
+                          return (
+                            <button
+                              key={v.id}
+                              onClick={() => {
+                                const root = getRootTitle(group.baseTitle);
+                                const groupKey = `${root.toLowerCase()}|||${group.artist.toLowerCase()}`;
+                                setSelectedVariants((prev) => ({ ...prev, [groupKey]: v.id }));
+                              }}
+                              className={`variant-chip ${isSelected ? 'active' : ''}`}
+                              style={{
+                                padding: '3px 8px',
+                                fontSize: '10px',
+                                borderRadius: '6px',
+                                background: isSelected ? 'rgba(192, 132, 252, 0.2)' : 'rgba(255, 255, 255, 0.04)',
+                                border: isSelected ? '1px solid rgba(192, 132, 252, 0.5)' : '1px solid rgba(255, 255, 255, 0.08)',
+                                color: isSelected ? '#e9d5ff' : '#a1a1aa',
+                                cursor: 'pointer',
+                                transition: 'all 0.2s',
+                                fontWeight: isSelected ? 'bold' : 'normal',
+                              }}
+                            >
+                              {v.variantLabel}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                  <button onClick={() => addToQueue(selectedId)} className="btn-add">
+                    <Plus size={16} /> Add to Queue
+                  </button>
+                </div>
+              );
+            })}
+          </div>
         </section>
       </div>
     </div>
