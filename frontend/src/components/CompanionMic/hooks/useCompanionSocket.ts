@@ -46,15 +46,16 @@ export function useCompanionSocket(partyId: string) {
     const myIndex = memberEntries.findIndex(([ch]) => ch === myChannel);
     if (myIndex !== -1) {
       const defaultPart = myIndex % duetPartsCount;
-      setSelectedPartIndex((current) => {
-        // Keep current valid selection if it exists
-        if (current >= 0 && current < duetPartsCount) {
-          return current;
-        }
-        return defaultPart;
-      });
+      if (selectedPartIndex < 0 || selectedPartIndex >= duetPartsCount) {
+        setSelectedPartIndex(defaultPart);
+        socketRef.current?.send(JSON.stringify({
+          action: 'selectPart',
+          part: defaultPart,
+          channel: myChannel,
+        }));
+      }
     }
-  }, [duetPartsCount, members, myChannel]);
+  }, [duetPartsCount, members, myChannel, selectedPartIndex]);
 
   const handlePitch = (note: DetectedNote) => {
     if (note.number !== null && socketRef.current?.readyState === WebSocket.OPEN) {

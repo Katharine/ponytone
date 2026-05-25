@@ -96,7 +96,7 @@ type WSMessage struct {
 	Time           int64                    `json:"time"`
 	OriginalTime   int64                    `json:"originalTime,omitempty"`
 	Track          uint                     `json:"track,omitempty"`
-	Part           int                      `json:"part,omitempty"`
+	Part           int                      `json:"part"`
 	Score          int                      `json:"score,omitempty"`
 	Notes          interface{}              `json:"notes,omitempty"`
 	Note           int                      `json:"note"`

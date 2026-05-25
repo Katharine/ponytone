@@ -121,6 +121,7 @@ export function usePartySocket({
 
     const numParts = lobbySongParts.length;
     const isLocalActive = playOnTVRef.current;
+    const currentMembers = members;
 
     setLobbyAssignments((prev) => {
       const updated = { ...prev };
@@ -128,7 +129,7 @@ export function usePartySocket({
 
       // Clean up disconnected players
       for (const ch of Object.keys(updated)) {
-        if (ch !== myChannelRef.current && !membersRef.current[ch]) {
+        if (ch !== myChannelRef.current && !currentMembers[ch]) {
           delete updated[ch];
           changed = true;
         }
@@ -149,7 +150,7 @@ export function usePartySocket({
       }
 
       // Handle other members
-      const otherMembers = Object.entries(membersRef.current)
+      const otherMembers = Object.entries(currentMembers)
         .filter(([ch]) => ch !== myChannelRef.current);
 
       otherMembers.forEach(([ch], idx) => {
