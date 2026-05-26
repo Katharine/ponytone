@@ -75,7 +75,7 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
     if (mode === 'con') {
       const pairingUrl = `${window.location.origin}/mic/${partyId}`;
       QRCode.toDataURL(pairingUrl, {
-        width: 150,
+        width: 512,
         margin: 1,
       })
       .then((url) => setQrCodeUrl(url))

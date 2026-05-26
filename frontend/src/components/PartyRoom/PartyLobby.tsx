@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { Plus, Trash2, Users, X } from 'lucide-react';
 import { SONG_ASSETS_BASE_URL } from '../../config';
 import type { SongItem, Member } from '../../types';
@@ -332,7 +333,7 @@ export const PartyLobby: React.FC<PartyLobbyProps> = ({
       </div>
 
       {/* Enlarge QR Modal */}
-      {enlargeQr && qrCodeUrl && (
+      {enlargeQr && qrCodeUrl && createPortal(
         <div
           style={{
             position: 'fixed',
@@ -362,7 +363,7 @@ export const PartyLobby: React.FC<PartyLobbyProps> = ({
               alignItems: 'center',
               position: 'relative',
               maxWidth: '90%',
-              width: '400px',
+              width: '460px',
             }}
             onClick={(e) => e.stopPropagation()}
           >
@@ -390,30 +391,31 @@ export const PartyLobby: React.FC<PartyLobbyProps> = ({
               <X size={18} />
             </button>
 
-            <h3 style={{ margin: '0 0 8px 0', fontSize: '20px', color: 'var(--text-primary)', textAlign: 'center', fontWeight: 'bold' }}>
+            <h3 style={{ margin: '0 0 8px 0', fontSize: '22px', color: 'var(--text-primary)', textAlign: 'center', fontWeight: 'bold' }}>
               Scan to Join Stage
             </h3>
-            <p style={{ margin: '0 0 24px 0', fontSize: '13px', color: 'var(--text-secondary)', textAlign: 'center', maxWidth: '300px', lineHeight: '1.5' }}>
+            <p style={{ margin: '0 0 24px 0', fontSize: '14px', color: 'var(--text-secondary)', textAlign: 'center', maxWidth: '340px', lineHeight: '1.5' }}>
               Scan this QR code with your phone's camera to pair your mobile microphone instantly.
             </p>
 
             <div
               style={{
                 background: '#fff',
-                padding: '16px',
-                borderRadius: '20px',
-                boxShadow: '0 8px 32px rgba(0, 0, 0, 0.1)',
+                padding: '20px',
+                borderRadius: '24px',
+                boxShadow: '0 12px 40px rgba(0, 0, 0, 0.15)',
                 border: '1px solid rgba(0, 0, 0, 0.05)',
               }}
             >
               <img
                 src={qrCodeUrl}
                 alt="QR Code to join party room"
-                style={{ width: '280px', height: '280px', display: 'block' }}
+                style={{ width: '360px', height: '360px', display: 'block' }}
               />
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
