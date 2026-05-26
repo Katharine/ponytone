@@ -179,38 +179,6 @@ export const PartyLobby: React.FC<PartyLobbyProps> = ({
             </div>
           )}
 
-          {/* QR pairing panel (only visible in Con Mode) */}
-          {mode === 'con' && (
-            <div className="qr-pairing-box" style={{ flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-                <SmartphoneIcon size={24} style={{ color: '#c084fc' }} />
-                <h4 style={{ margin: 0 }}>Connect mobile microphone</h4>
-              </div>
-              <p style={{ margin: '0 0 12px 0' }}>Scan this QR code with your phone camera to join the stage:</p>
-              <div style={{
-                background: '#fff',
-                padding: '12px',
-                borderRadius: '16px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                boxShadow: '0 8px 32px rgba(0, 0, 0, 0.4)',
-                border: '1px solid rgba(255, 255, 255, 0.1)'
-              }}>
-                {qrCodeUrl ? (
-                  <img
-                    src={qrCodeUrl}
-                    alt="QR Code to join party room"
-                    style={{ width: '150px', height: '150px', display: 'block' }}
-                  />
-                ) : (
-                  <div style={{ width: '150px', height: '150px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#000', fontSize: '14px', fontWeight: 'bold' }}>
-                    Generating...
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
         </section>
 
         {/* Current Playlist Queue */}
@@ -308,6 +276,44 @@ export const PartyLobby: React.FC<PartyLobbyProps> = ({
             })}
           </div>
         </section>
+
+        {/* QR pairing panel in right column (only visible in Con Mode) */}
+        {mode === 'con' && (
+          <section className="glass-panel qr-section" style={{ marginTop: '24px' }}>
+            <div className="qr-pairing-box" style={{ margin: 0, display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: '20px', textAlign: 'left' }}>
+              <div style={{ flex: 1 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
+                  <SmartphoneIcon size={24} style={{ color: '#c084fc' }} />
+                  <h4 style={{ margin: 0 }}>Connect mobile microphone</h4>
+                </div>
+                <p style={{ margin: 0, fontSize: '13px', lineHeight: '1.5' }}>Scan this QR code with your phone camera to join the stage as a singer.</p>
+              </div>
+              <div style={{
+                background: '#fff',
+                padding: '10px',
+                borderRadius: '12px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                boxShadow: '0 8px 32px rgba(0, 0, 0, 0.4)',
+                border: '1px solid rgba(255, 255, 255, 0.1)',
+                flexShrink: 0
+              }}>
+                {qrCodeUrl ? (
+                  <img
+                    src={qrCodeUrl}
+                    alt="QR Code to join party room"
+                    style={{ width: '100px', height: '100px', display: 'block' }}
+                  />
+                ) : (
+                  <div style={{ width: '100px', height: '100px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#000', fontSize: '12px', fontWeight: 'bold' }}>
+                    Generating...
+                  </div>
+                )}
+              </div>
+            </div>
+          </section>
+        )}
       </div>
     </div>
   );
