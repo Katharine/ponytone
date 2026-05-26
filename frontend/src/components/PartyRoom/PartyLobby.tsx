@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Plus, Trash2, Users } from 'lucide-react';
+import { Plus, Trash2, Users, X } from 'lucide-react';
 import { SONG_ASSETS_BASE_URL } from '../../config';
 import type { SongItem, Member } from '../../types';
 import { groupSongs, getRootTitle } from '../../utils/songGrouping';
@@ -41,6 +41,7 @@ export const PartyLobby: React.FC<PartyLobbyProps> = ({
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedVariants, setSelectedVariants] = useState<Record<string, number>>({});
+  const [enlargeQr, setEnlargeQr] = useState(false);
 
   // Group all catalog songs
   const groupedSongs = useMemo(() => groupSongs(songs), [songs]);
@@ -288,17 +289,31 @@ export const PartyLobby: React.FC<PartyLobbyProps> = ({
                 </div>
                 <p style={{ margin: 0, fontSize: '13px', lineHeight: '1.5' }}>Scan this QR code with your phone camera to join the stage as a singer.</p>
               </div>
-              <div style={{
-                background: '#fff',
-                padding: '10px',
-                borderRadius: '12px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                boxShadow: '0 8px 32px rgba(0, 0, 0, 0.4)',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
-                flexShrink: 0
-              }}>
+              <div
+                onClick={() => setEnlargeQr(true)}
+                title="Click to enlarge"
+                style={{
+                  background: '#fff',
+                  padding: '10px',
+                  borderRadius: '12px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  boxShadow: '0 8px 32px rgba(0, 0, 0, 0.4)',
+                  border: '1px solid rgba(255, 255, 255, 0.1)',
+                  flexShrink: 0,
+                  cursor: 'pointer',
+                  transition: 'transform 0.2s',
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.transform = 'scale(1.05)';
+                  e.currentTarget.style.boxShadow = '0 12px 40px rgba(192, 132, 252, 0.5)';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.transform = 'scale(1.0)';
+                  e.currentTarget.style.boxShadow = '0 8px 32px rgba(0, 0, 0, 0.4)';
+                }}
+              >
                 {qrCodeUrl ? (
                   <img
                     src={qrCodeUrl}
@@ -315,6 +330,91 @@ export const PartyLobby: React.FC<PartyLobbyProps> = ({
           </section>
         )}
       </div>
+
+      {/* Enlarge QR Modal */}
+      {enlargeQr && qrCodeUrl && (
+        <div
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            width: '100vw',
+            height: '100vh',
+            backgroundColor: 'rgba(0, 0, 0, 0.4)',
+            backdropFilter: 'blur(8px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 9999,
+          }}
+          onClick={() => setEnlargeQr(false)}
+        >
+          <div
+            style={{
+              background: 'rgba(255, 255, 255, 0.85)',
+              backdropFilter: 'blur(16px)',
+              border: '1px solid rgba(255, 255, 255, 0.4)',
+              borderRadius: '24px',
+              padding: '32px',
+              boxShadow: '0 20px 50px rgba(0, 0, 0, 0.3)',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              position: 'relative',
+              maxWidth: '90%',
+              width: '400px',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              onClick={() => setEnlargeQr(false)}
+              style={{
+                position: 'absolute',
+                top: '16px',
+                right: '16px',
+                background: 'rgba(0, 0, 0, 0.05)',
+                border: 'none',
+                borderRadius: '50%',
+                width: '32px',
+                height: '32px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+                color: 'var(--text-primary)',
+                transition: 'background 0.2s',
+              }}
+              onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(0, 0, 0, 0.1)')}
+              onMouseLeave={(e) => (e.currentTarget.style.background = 'rgba(0, 0, 0, 0.05)')}
+            >
+              <X size={18} />
+            </button>
+
+            <h3 style={{ margin: '0 0 8px 0', fontSize: '20px', color: 'var(--text-primary)', textAlign: 'center', fontWeight: 'bold' }}>
+              Scan to Join Stage
+            </h3>
+            <p style={{ margin: '0 0 24px 0', fontSize: '13px', color: 'var(--text-secondary)', textAlign: 'center', maxWidth: '300px', lineHeight: '1.5' }}>
+              Scan this QR code with your phone's camera to pair your mobile microphone instantly.
+            </p>
+
+            <div
+              style={{
+                background: '#fff',
+                padding: '16px',
+                borderRadius: '20px',
+                boxShadow: '0 8px 32px rgba(0, 0, 0, 0.1)',
+                border: '1px solid rgba(0, 0, 0, 0.05)',
+              }}
+            >
+              <img
+                src={qrCodeUrl}
+                alt="QR Code to join party room"
+                style={{ width: '280px', height: '280px', display: 'block' }}
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
