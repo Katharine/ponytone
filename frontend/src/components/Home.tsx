@@ -129,7 +129,7 @@ export const Home: React.FC<HomeProps> = ({
                   Computer Mode
                 </div>
                 <div style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: '1.6', opacity: 0.9 }}>
-                  Sing using your computer's microphone. You are an active player with your own score and chart line. Best for solo or small groups.
+                  Sing using your computer's microphone, one player per computer.
                 </div>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: 'var(--accent-indigo)', fontWeight: '600', marginTop: '4px' }}>
@@ -180,7 +180,7 @@ export const Home: React.FC<HomeProps> = ({
                   Con Mode
                 </div>
                 <div style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: '1.6', opacity: 0.9 }}>
-                  The TV/host is just a display — all singers connect via their phones. Perfect for events, conventions, and large groups with phone mics.
+                  Hook this computer up to a TV. All singers connect via their phones and sing into those as microphones. For multiple players in the same place.
                 </div>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: 'var(--accent-indigo)', fontWeight: '600', marginTop: '4px' }}>

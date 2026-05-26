@@ -76,7 +76,7 @@ export const JoinLanding: React.FC<JoinLandingProps> = ({
               >
                 <Monitor size={22} color={mode === 'computer' ? 'var(--accent-purple)' : 'var(--text-secondary)'} />
                 <span style={{ fontSize: '14px', fontWeight: '700' }}>Singing Player</span>
-                <span style={{ fontSize: '11px', color: 'var(--text-secondary)', opacity: 0.85, textAlign: 'center', lineHeight: '1.4' }}>Sing using computer mic</span>
+                <span style={{ fontSize: '11px', color: 'var(--text-secondary)', opacity: 0.85, textAlign: 'center', lineHeight: '1.4' }}>Sing using computer mic, one per computer</span>
               </button>
 
               <button
@@ -98,8 +98,8 @@ export const JoinLanding: React.FC<JoinLandingProps> = ({
                 }}
               >
                 <Users size={22} color={mode === 'con' ? 'var(--accent-indigo)' : 'var(--text-secondary)'} />
-                <span style={{ fontSize: '14px', fontWeight: '700' }}>TV Display</span>
-                <span style={{ fontSize: '11px', color: 'var(--text-secondary)', opacity: 0.85, textAlign: 'center', lineHeight: '1.4' }}>Spectator / Host screen</span>
+                <span style={{ fontSize: '14px', fontWeight: '700' }}>Con Mode</span>
+                <span style={{ fontSize: '11px', color: 'var(--text-secondary)', opacity: 0.85, textAlign: 'center', lineHeight: '1.4' }}>Spectator / Host screen, sing into your phone</span>
               </button>
             </div>
           </div>

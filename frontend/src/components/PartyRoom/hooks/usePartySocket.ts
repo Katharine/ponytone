@@ -407,30 +407,61 @@ export function usePartySocket({
   // Live pitch matches calculation
   const calculateIncrementalScore = (song: Song, partIdx: number, sungNotes: { time: number; note: number }[], difficulty?: string): number => {
     if (!song.parts[partIdx] || sungNotes.length === 0) return 0;
-    const notesList = song.parts[partIdx].flatMap((l: any) => l.notes);
+    
+    // Flatten and filter out Freestyle ('F') notes just like Go backend
+    const notesList = song.parts[partIdx].flatMap((l: any) => l.notes).filter((n: any) => n.type !== 'F');
     if (notesList.length === 0) return 0;
 
-    let hits = 0;
-    sungNotes.forEach((sn) => {
-      const match = notesList.find((n: any) => sn.time >= n.beat && sn.time < n.beat + n.length);
-      if (match) {
-        const diff = Math.abs((sn.note % 12) - (match.pitch % 12));
-        let matchesPitch = false;
-        if (difficulty === 'easy') {
-          matchesPitch = diff <= 2 || diff >= 10;
-        } else if (difficulty === 'hard') {
-          matchesPitch = diff === 0;
-        } else {
-          matchesPitch = diff <= 1 || diff >= 11;
+    // Calculate total beat weight (Golden beats count as double, Freestyle are skipped)
+    let totalBeats = 0;
+    notesList.forEach((n: any) => {
+      const weight = n.type === '*' ? 2 : 1;
+      totalBeats += weight * n.length;
+    });
+
+    if (totalBeats === 0) return 0;
+
+    const diffSetting = difficulty || 'normal';
+
+    const matchesPitchClass = (actual: number, target: number, diffSetting: string) => {
+      const actMod = ((actual % 12) + 12) % 12;
+      const tgtMod = ((target % 12) + 12) % 12;
+      let diffVal = actMod - tgtMod;
+      if (diffVal < 0) {
+        diffVal = -diffVal;
+      }
+      if (diffSetting === 'easy') return diffVal <= 2 || diffVal >= 10;
+      if (diffSetting === 'hard') return diffVal === 0;
+      return diffVal <= 1 || diffVal >= 11; // normal
+    };
+
+    // Sort sung notes chronologically to ensure sequential pointer scanning is correct
+    const replayLog = [...sungNotes].sort((a, b) => a.time - b.time);
+
+    const scorePerBeat = 10000.0 / totalBeats;
+    let score = 0.0;
+    let i = 0;
+
+    notesList.forEach((note: any) => {
+      // Advance index i in replay log until actual time >= note.beat
+      while (i < replayLog.length && replayLog[i].time < note.beat) {
+        i++;
+      }
+
+      // Loop while actual time falls within note duration
+      while (i < replayLog.length && replayLog[i].time < note.beat + note.length) {
+        const actualNote = replayLog[i].note;
+
+        // Score correct notes, and notes five semitones too low (pitch correction)
+        if (matchesPitchClass(actualNote, note.pitch, diffSetting) || matchesPitchClass(actualNote, note.pitch - 5, diffSetting)) {
+          const weight = note.type === '*' ? 2.0 : 1.0;
+          score += scorePerBeat * weight;
         }
-        if (matchesPitch || match.type === 'F') {
-          hits += match.type === '*' ? 2 : 1;
-        }
+        i++;
       }
     });
 
-    const totalWeight = notesList.reduce((sum: number, n: any) => sum + (n.type === '*' ? n.length * 2 : n.length), 0);
-    return totalWeight > 0 ? Math.round((hits / totalWeight) * 10000) : 0;
+    return Math.round(score);
   };
 
   return {
