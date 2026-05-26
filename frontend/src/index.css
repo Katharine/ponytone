@@ -765,7 +765,7 @@ body {
   min-height: 0;
 }
 .members-section {
-  flex: 0 0 340px;
+  flex: 0 0 auto;
   display: flex;
   flex-direction: column;
   min-height: 340px;
@@ -858,6 +858,7 @@ body {
   gap: 8px;
   margin-top: 16px;
   flex: 1;
+  max-height: 240px;
   overflow-y: auto;
   overflow-x: hidden;
   box-sizing: border-box;
