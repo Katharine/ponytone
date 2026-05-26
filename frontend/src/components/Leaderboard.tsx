@@ -259,7 +259,7 @@ export const Leaderboard: React.FC<LeaderboardProps> = ({ onBack, currentPath, n
               </div>
 
               {currentSong && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '24px', padding: '16px', background: 'rgba(255, 255, 255, 0.02)', borderRadius: '12px', border: '1px solid var(--glass-border)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '24px', padding: '16px', background: 'rgba(255, 255, 255, 0.35)', borderRadius: '12px', border: '1px solid var(--glass-border)' }}>
                   <img
                     src={`${SONG_ASSETS_BASE_URL}/${currentSong.id}/${currentSong.cover || 'cover.png'}`}
                     alt=""

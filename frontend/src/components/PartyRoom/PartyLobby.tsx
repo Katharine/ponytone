@@ -290,7 +290,7 @@ export const PartyLobby: React.FC<PartyLobbyProps> = ({
                     <span className="title">{group.title}</span>
                     <span className="artist">{group.artist}</span>
                     {hasVariants && (
-                      <div className="variant-chips-container" style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '6px' }}>
+                      <div className="variant-chips-container">
                         {group.variants.map((v: any) => {
                           const isSelected = selectedId === v.id;
                           return (
@@ -302,17 +302,6 @@ export const PartyLobby: React.FC<PartyLobbyProps> = ({
                                 setSelectedVariants((prev) => ({ ...prev, [groupKey]: v.id }));
                               }}
                               className={`variant-chip ${isSelected ? 'active' : ''}`}
-                              style={{
-                                padding: '3px 8px',
-                                fontSize: '10px',
-                                borderRadius: '6px',
-                                background: isSelected ? 'rgba(192, 132, 252, 0.2)' : 'rgba(255, 255, 255, 0.04)',
-                                border: isSelected ? '1px solid rgba(192, 132, 252, 0.5)' : '1px solid rgba(255, 255, 255, 0.08)',
-                                color: isSelected ? '#e9d5ff' : '#a1a1aa',
-                                cursor: 'pointer',
-                                transition: 'all 0.2s',
-                                fontWeight: isSelected ? 'bold' : 'normal',
-                              }}
                             >
                               {v.variantLabel}
                             </button>
