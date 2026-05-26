@@ -128,17 +128,7 @@ export const PartyLobby: React.FC<PartyLobbyProps> = ({
                           <option value="hard">Hard</option>
                         </select>
                       ) : (
-                        <span style={{
-                          fontSize: '10px',
-                          padding: '1px 5px',
-                          borderRadius: '4px',
-                          fontWeight: 'bold',
-                          marginLeft: '8px',
-                          textTransform: 'uppercase',
-                          color: m.difficulty === 'easy' ? '#4ade80' : m.difficulty === 'hard' ? '#f87171' : '#fbbf24',
-                          background: m.difficulty === 'easy' ? 'rgba(74,222,128,0.15)' : m.difficulty === 'hard' ? 'rgba(248,113,113,0.15)' : 'rgba(251,191,36,0.15)',
-                          border: m.difficulty === 'easy' ? '1px solid rgba(74,222,128,0.25)' : m.difficulty === 'hard' ? '1px solid rgba(248,113,113,0.25)' : '1px solid rgba(251,191,36,0.25)',
-                        }}>
+                        <span className={`badge-difficulty ${m.difficulty || 'normal'}`} style={{ marginLeft: '8px' }}>
                           {m.difficulty || 'normal'}
                         </span>
                       )}

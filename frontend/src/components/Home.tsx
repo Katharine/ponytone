@@ -79,10 +79,10 @@ export const Home: React.FC<HomeProps> = ({
       {/* Mode selection */}
       {screen === 'mode-select' && (
         <div style={{ width: '100%', maxWidth: '800px', margin: '0 auto' }}>
-          <h2 style={{ textAlign: 'center', marginBottom: '8px', fontSize: '20px', color: '#e4e4e7' }}>
+          <h2 style={{ textAlign: 'center', marginBottom: '8px', fontSize: '20px', color: 'var(--text-primary)' }}>
             How are you playing today?
           </h2>
-          <p style={{ textAlign: 'center', color: '#71717a', fontSize: '14px', marginBottom: '32px' }}>
+          <p style={{ textAlign: 'center', color: 'var(--text-secondary)', fontSize: '14px', marginBottom: '32px', opacity: 0.85 }}>
             Choose your play style to get started.
           </p>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
@@ -95,29 +95,30 @@ export const Home: React.FC<HomeProps> = ({
                 alignItems: 'flex-start',
                 gap: '16px',
                 padding: '28px 24px',
-                background: 'rgba(255,255,255,0.04)',
-                border: '1px solid rgba(192,132,252,0.25)',
+                background: 'var(--glass-bg)',
+                border: '1px solid var(--glass-border)',
                 borderRadius: '20px',
                 cursor: 'pointer',
-                color: '#fff',
+                color: 'var(--text-primary)',
                 textAlign: 'left',
                 backdropFilter: 'blur(10px)',
                 transition: 'all 0.2s',
+                boxShadow: 'var(--shadow-premium)',
               }}
               onMouseEnter={e => {
-                (e.currentTarget as HTMLButtonElement).style.background = 'rgba(192,132,252,0.12)';
-                (e.currentTarget as HTMLButtonElement).style.borderColor = 'rgba(192,132,252,0.5)';
+                (e.currentTarget as HTMLButtonElement).style.background = 'var(--glass-bg-hover)';
+                (e.currentTarget as HTMLButtonElement).style.borderColor = 'var(--accent-purple)';
                 (e.currentTarget as HTMLButtonElement).style.transform = 'translateY(-3px)';
               }}
               onMouseLeave={e => {
-                (e.currentTarget as HTMLButtonElement).style.background = 'rgba(255,255,255,0.04)';
-                (e.currentTarget as HTMLButtonElement).style.borderColor = 'rgba(192,132,252,0.25)';
+                (e.currentTarget as HTMLButtonElement).style.background = 'var(--glass-bg)';
+                (e.currentTarget as HTMLButtonElement).style.borderColor = 'var(--glass-border)';
                 (e.currentTarget as HTMLButtonElement).style.transform = 'translateY(0)';
               }}
             >
               <div style={{
                 width: '52px', height: '52px', borderRadius: '14px',
-                background: 'linear-gradient(135deg, #c084fc, #6366f1)',
+                background: 'linear-gradient(135deg, #de6c83, #8d5a97)',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 flexShrink: 0,
               }}>
@@ -127,11 +128,11 @@ export const Home: React.FC<HomeProps> = ({
                 <div style={{ fontSize: '18px', fontWeight: '700', marginBottom: '6px' }}>
                   Computer Mode
                 </div>
-                <div style={{ fontSize: '13px', color: '#a1a1aa', lineHeight: '1.6' }}>
+                <div style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: '1.6', opacity: 0.9 }}>
                   Sing using your computer's microphone. You are an active player with your own score and chart line. Best for solo or small groups.
                 </div>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: '#c084fc', fontWeight: '600', marginTop: '4px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: 'var(--accent-indigo)', fontWeight: '600', marginTop: '4px' }}>
                 Get Started <ArrowRight size={14} />
               </div>
             </button>
@@ -145,29 +146,30 @@ export const Home: React.FC<HomeProps> = ({
                 alignItems: 'flex-start',
                 gap: '16px',
                 padding: '28px 24px',
-                background: 'rgba(255,255,255,0.04)',
-                border: '1px solid rgba(99,102,241,0.25)',
+                background: 'var(--glass-bg)',
+                border: '1px solid var(--glass-border)',
                 borderRadius: '20px',
                 cursor: 'pointer',
-                color: '#fff',
+                color: 'var(--text-primary)',
                 textAlign: 'left',
                 backdropFilter: 'blur(10px)',
                 transition: 'all 0.2s',
+                boxShadow: 'var(--shadow-premium)',
               }}
               onMouseEnter={e => {
-                (e.currentTarget as HTMLButtonElement).style.background = 'rgba(99,102,241,0.12)';
-                (e.currentTarget as HTMLButtonElement).style.borderColor = 'rgba(99,102,241,0.5)';
+                (e.currentTarget as HTMLButtonElement).style.background = 'var(--glass-bg-hover)';
+                (e.currentTarget as HTMLButtonElement).style.borderColor = 'var(--accent-purple)';
                 (e.currentTarget as HTMLButtonElement).style.transform = 'translateY(-3px)';
               }}
               onMouseLeave={e => {
-                (e.currentTarget as HTMLButtonElement).style.background = 'rgba(255,255,255,0.04)';
-                (e.currentTarget as HTMLButtonElement).style.borderColor = 'rgba(99,102,241,0.25)';
+                (e.currentTarget as HTMLButtonElement).style.background = 'var(--glass-bg)';
+                (e.currentTarget as HTMLButtonElement).style.borderColor = 'var(--glass-border)';
                 (e.currentTarget as HTMLButtonElement).style.transform = 'translateY(0)';
               }}
             >
               <div style={{
                 width: '52px', height: '52px', borderRadius: '14px',
-                background: 'linear-gradient(135deg, #6366f1, #4f46e5)',
+                background: 'linear-gradient(135deg, #8d5a97, #701a75)',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 flexShrink: 0,
               }}>
@@ -177,11 +179,11 @@ export const Home: React.FC<HomeProps> = ({
                 <div style={{ fontSize: '18px', fontWeight: '700', marginBottom: '6px' }}>
                   Con Mode
                 </div>
-                <div style={{ fontSize: '13px', color: '#a1a1aa', lineHeight: '1.6' }}>
+                <div style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: '1.6', opacity: 0.9 }}>
                   The TV/host is just a display — all singers connect via their phones. Perfect for events, conventions, and large groups with phone mics.
                 </div>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: '#818cf8', fontWeight: '600', marginTop: '4px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: 'var(--accent-indigo)', fontWeight: '600', marginTop: '4px' }}>
                 Get Started <ArrowRight size={14} />
               </div>
             </button>
@@ -209,16 +211,7 @@ export const Home: React.FC<HomeProps> = ({
                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                               <span>{score.nick}</span>
                               {score.difficulty && (
-                                <span style={{
-                                  fontSize: '9px',
-                                  padding: '1px 4px',
-                                  borderRadius: '4px',
-                                  fontWeight: 'bold',
-                                  textTransform: 'uppercase',
-                                  color: score.difficulty === 'easy' ? '#4ade80' : score.difficulty === 'hard' ? '#f87171' : '#fbbf24',
-                                  background: score.difficulty === 'easy' ? 'rgba(74,222,128,0.15)' : score.difficulty === 'hard' ? 'rgba(248,113,113,0.15)' : 'rgba(251,191,36,0.15)',
-                                  border: score.difficulty === 'easy' ? '1px solid rgba(74,222,128,0.25)' : score.difficulty === 'hard' ? '1px solid rgba(248,113,113,0.25)' : '1px solid rgba(251,191,36,0.25)',
-                                }}>
+                                <span className={`badge-difficulty ${score.difficulty}`}>
                                   {score.difficulty}
                                 </span>
                               )}
@@ -244,15 +237,15 @@ export const Home: React.FC<HomeProps> = ({
         <div style={{ width: '100%', maxWidth: '420px', margin: '0 auto' }}>
           <button
             onClick={() => { setScreen('mode-select'); setPartyId(''); }}
-            style={{ background: 'none', border: 'none', color: '#a1a1aa', cursor: 'pointer', fontSize: '14px', marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '6px', padding: '0' }}
+            style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', fontSize: '14px', marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '6px', padding: '0' }}
           >
             ← Back to mode selection
           </button>
           <section className="glass-panel main-controls">
             <h2 style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <Monitor size={20} style={{ color: '#c084fc' }} /> Computer Mode
+              <Monitor size={20} style={{ color: 'var(--accent-indigo)' }} /> Computer Mode
             </h2>
-            <p style={{ fontSize: '13px', color: '#a1a1aa', marginBottom: '20px', marginTop: '-4px' }}>
+            <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '20px', marginTop: '-4px', opacity: 0.9 }}>
               You'll sing from this device with your computer microphone.
             </p>
 
@@ -308,29 +301,29 @@ export const Home: React.FC<HomeProps> = ({
         <div style={{ width: '100%', maxWidth: '420px', margin: '0 auto' }}>
           <button
             onClick={() => { setScreen('mode-select'); setPartyId(''); }}
-            style={{ background: 'none', border: 'none', color: '#a1a1aa', cursor: 'pointer', fontSize: '14px', marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '6px', padding: '0' }}
+            style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', fontSize: '14px', marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '6px', padding: '0' }}
           >
             ← Back to mode selection
           </button>
           <section className="glass-panel main-controls">
             <h2 style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <Users size={20} style={{ color: '#818cf8' }} /> Con Mode
+              <Users size={20} style={{ color: 'var(--accent-indigo)' }} /> Con Mode
             </h2>
-            <p style={{ fontSize: '13px', color: '#a1a1aa', marginBottom: '20px', marginTop: '-4px' }}>
+            <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '20px', marginTop: '-4px', opacity: 0.9 }}>
               The TV is a display only. All players connect via phone mics and appear on the scoreboard independently.
             </p>
-
+ 
             <div
               style={{
                 display: 'flex', alignItems: 'flex-start', gap: '10px', padding: '12px 14px',
-                background: 'rgba(99,102,241,0.08)', border: '1px solid rgba(99,102,241,0.25)',
-                borderRadius: '12px', marginBottom: '20px', fontSize: '13px', color: '#c7d2fe',
+                background: 'rgba(141, 90, 151, 0.08)', border: '1px solid rgba(141, 90, 151, 0.2)',
+                borderRadius: '12px', marginBottom: '20px', fontSize: '13px', color: 'var(--text-secondary)',
               }}
             >
               <Smartphone size={16} style={{ flexShrink: 0, marginTop: '1px' }} />
               <span>No nickname required — you'll share the room code and players connect with their phones.</span>
             </div>
-
+ 
             <div className="lobby-actions">
               <button
                 onClick={handleConCreate}

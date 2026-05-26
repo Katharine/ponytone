@@ -41,12 +41,12 @@ export const JoinLanding: React.FC<JoinLandingProps> = ({
       padding: '24px',
       boxSizing: 'border-box',
     }}>
-      <header className="hero-section" style={{ marginBottom: '24px' }}>
+      <header className="hero-section" style={{ marginBottom: '24px', textAlign: 'center' }}>
         <div className="logo-glow" />
-        <Music className="hero-icon" size={64} style={{ color: '#c084fc' }} />
+        <Music className="hero-icon" size={64} style={{ color: 'var(--accent-purple)' }} />
         <h1 className="hero-title" style={{ fontSize: '40px', marginTop: '16px' }}>Join Ponytone Party</h1>
         <p className="hero-subtitle" style={{ fontSize: '15px' }}>
-          You've been invited to join room <strong style={{ color: '#c084fc', textShadow: '0 0 10px rgba(192, 132, 252, 0.4)' }}>{partyId}</strong>
+          You've been invited to join room <strong style={{ color: 'var(--text-primary)' }}>{partyId}</strong>
         </p>
       </header>
 
@@ -54,7 +54,7 @@ export const JoinLanding: React.FC<JoinLandingProps> = ({
         <form onSubmit={handleJoin} style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
           
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            <label style={{ fontSize: '13px', fontWeight: '600', color: '#a1a1aa' }}>Select Play Mode</label>
+            <label style={{ fontSize: '13px', fontWeight: '600', color: 'var(--text-secondary)' }}>Select Play Mode</label>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
               <button
                 type="button"
@@ -65,18 +65,18 @@ export const JoinLanding: React.FC<JoinLandingProps> = ({
                   alignItems: 'center',
                   gap: '8px',
                   padding: '16px',
-                  background: mode === 'computer' ? 'rgba(192, 132, 252, 0.12)' : 'rgba(255, 255, 255, 0.02)',
-                  border: mode === 'computer' ? '1px solid rgba(192, 132, 252, 0.5)' : '1px solid rgba(255, 255, 255, 0.06)',
+                  background: mode === 'computer' ? 'rgba(222, 108, 131, 0.12)' : 'rgba(255, 255, 255, 0.45)',
+                  border: mode === 'computer' ? '1px solid var(--accent-purple)' : '1px solid var(--glass-border)',
                   borderRadius: '16px',
                   cursor: 'pointer',
-                  color: '#fff',
+                  color: 'var(--text-primary)',
                   transition: 'all 0.2s',
-                  boxShadow: mode === 'computer' ? '0 0 15px rgba(192, 132, 252, 0.15)' : 'none',
+                  boxShadow: mode === 'computer' ? '0 4px 12px rgba(222, 108, 131, 0.1)' : 'none',
                 }}
               >
-                <Monitor size={22} color={mode === 'computer' ? '#c084fc' : '#a1a1aa'} />
+                <Monitor size={22} color={mode === 'computer' ? 'var(--accent-purple)' : 'var(--text-secondary)'} />
                 <span style={{ fontSize: '14px', fontWeight: '700' }}>Singing Player</span>
-                <span style={{ fontSize: '11px', color: '#71717a', textAlign: 'center', lineHeight: '1.4' }}>Sing using computer mic</span>
+                <span style={{ fontSize: '11px', color: 'var(--text-secondary)', opacity: 0.85, textAlign: 'center', lineHeight: '1.4' }}>Sing using computer mic</span>
               </button>
 
               <button
@@ -88,25 +88,25 @@ export const JoinLanding: React.FC<JoinLandingProps> = ({
                   alignItems: 'center',
                   gap: '8px',
                   padding: '16px',
-                  background: mode === 'con' ? 'rgba(99, 102, 241, 0.12)' : 'rgba(255, 255, 255, 0.02)',
-                  border: mode === 'con' ? '1px solid rgba(99, 102, 241, 0.5)' : '1px solid rgba(255, 255, 255, 0.06)',
+                  background: mode === 'con' ? 'rgba(141, 90, 151, 0.12)' : 'rgba(255, 255, 255, 0.45)',
+                  border: mode === 'con' ? '1px solid var(--accent-indigo)' : '1px solid var(--glass-border)',
                   borderRadius: '16px',
                   cursor: 'pointer',
-                  color: '#fff',
+                  color: 'var(--text-primary)',
                   transition: 'all 0.2s',
-                  boxShadow: mode === 'con' ? '0 0 15px rgba(99, 102, 241, 0.15)' : 'none',
+                  boxShadow: mode === 'con' ? '0 4px 12px rgba(141, 90, 151, 0.1)' : 'none',
                 }}
               >
-                <Users size={22} color={mode === 'con' ? '#818cf8' : '#a1a1aa'} />
+                <Users size={22} color={mode === 'con' ? 'var(--accent-indigo)' : 'var(--text-secondary)'} />
                 <span style={{ fontSize: '14px', fontWeight: '700' }}>TV Display</span>
-                <span style={{ fontSize: '11px', color: '#71717a', textAlign: 'center', lineHeight: '1.4' }}>Spectator / Host screen</span>
+                <span style={{ fontSize: '11px', color: 'var(--text-secondary)', opacity: 0.85, textAlign: 'center', lineHeight: '1.4' }}>Spectator / Host screen</span>
               </button>
             </div>
           </div>
 
           {mode === 'computer' ? (
             <div className="input-group">
-              <label htmlFor="join-nick">Your Nickname</label>
+              <label htmlFor="join-nick" style={{ color: 'var(--text-secondary)' }}>Your Nickname</label>
               <input
                 id="join-nick"
                 type="text"
@@ -124,11 +124,11 @@ export const JoinLanding: React.FC<JoinLandingProps> = ({
               className="animate-fade-in"
               style={{
                 padding: '12px 14px',
-                background: 'rgba(99, 102, 241, 0.06)',
-                border: '1px solid rgba(99, 102, 241, 0.2)',
+                background: 'rgba(141, 90, 151, 0.08)',
+                border: '1px solid rgba(141, 90, 151, 0.25)',
                 borderRadius: '12px',
                 fontSize: '13px',
-                color: '#c7d2fe',
+                color: 'var(--text-secondary)',
                 lineHeight: '1.5'
               }}
             >
@@ -151,7 +151,7 @@ export const JoinLanding: React.FC<JoinLandingProps> = ({
               style={{
                 flex: 2,
                 justifyContent: 'center',
-                background: mode === 'con' ? 'linear-gradient(135deg, #6366f1, #4f46e5)' : undefined,
+                background: mode === 'con' ? 'linear-gradient(135deg, var(--accent-indigo), #701a75)' : undefined,
                 border: mode === 'con' ? 'none' : undefined,
               }}
             >

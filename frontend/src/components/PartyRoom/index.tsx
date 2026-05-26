@@ -370,12 +370,13 @@ export const PartyRoom: React.FC<PartyRoomProps> = ({ partyId, nick, mode, onLea
               <span>{copiedLink ? 'Copied!' : 'Copy Link'}</span>
             </button>
           </div>
-          
-          <div className="nav-controls">
-            <button onClick={onLeave} className="btn-leave">
-              Leave Room
-            </button>
-          </div>
+          {activeTab !== 'results' && (
+            <div className="nav-controls">
+              <button onClick={onLeave} className="btn-leave">
+                Leave Room
+              </button>
+            </div>
+          )}
         </header>
       )}
 
