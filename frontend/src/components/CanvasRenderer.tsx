@@ -429,7 +429,8 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
 
         const diffSetting = player.difficulty || 'normal';
         const rLine = getSungLine(line, expected, note, diffSetting);
-        const isMatching = expected.type === 'F' || matches(expected.pitch, note.note, diffSetting) || matches(expected.pitch, note.note - 5, diffSetting);
+        const isMatching = (expected.type === 'F' || matches(expected.pitch, note.note, diffSetting) || matches(expected.pitch, note.note - 5, diffSetting)) &&
+          (note.time >= expected.beat && note.time < expected.beat + expected.length);
 
         if (rLine === lastRenderLine && lastWasMatching === isMatching && note.time === lastEnd! + 1) {
           lastEnd = note.time;
