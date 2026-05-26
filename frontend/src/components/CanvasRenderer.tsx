@@ -164,7 +164,10 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
       if (!lineMetricsRef.current[key]) {
         let lowestNote = line.notes.reduce((min, note) => note.type !== 'F' && note.pitch < min ? note.pitch : min, Infinity);
         if (lowestNote === Infinity) {
-          lowestNote = 0;
+          lowestNote = line.notes.reduce((min, note) => note.pitch < min ? note.pitch : min, Infinity);
+        }
+        if (lowestNote === Infinity) {
+          lowestNote = 60; // default to middle C
         }
         const lineStartBeat = line.notes[0].beat;
         const lineEndBeat = line.notes[line.notes.length - 1].beat + line.notes[line.notes.length - 1].length;
@@ -174,7 +177,12 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
     };
 
     const matches = (actual: number, expected: number, difficulty: 'easy' | 'normal' | 'hard') => {
-      const diff = Math.abs((actual % SEMITONES_PER_OCTAVE) - (expected % SEMITONES_PER_OCTAVE));
+      const actMod = ((actual % SEMITONES_PER_OCTAVE) + SEMITONES_PER_OCTAVE) % SEMITONES_PER_OCTAVE;
+      const tgtMod = ((expected % SEMITONES_PER_OCTAVE) + SEMITONES_PER_OCTAVE) % SEMITONES_PER_OCTAVE;
+      let diff = actMod - tgtMod;
+      if (diff < 0) {
+        diff = -diff;
+      }
       if (difficulty === 'easy') {
         return diff <= 2 || diff >= 10;
       } else if (difficulty === 'hard') {
@@ -186,17 +194,17 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
     };
 
     const getSungLine = (line: SongLine, expected: Note, actual: { time: number; note: number }, difficulty: 'easy' | 'normal' | 'hard') => {
-      let { lowestNote } = getLineMetrics(line);
-      lowestNote = ((lowestNote % SEMITONES_PER_OCTAVE) + SEMITONES_PER_OCTAVE) % SEMITONES_PER_OCTAVE;
-      const actualNote = ((actual.note % SEMITONES_PER_OCTAVE) + SEMITONES_PER_OCTAVE) % SEMITONES_PER_OCTAVE;
+      const { lowestNote } = getLineMetrics(line);
       
-      const expectedLine = (expected.pitch - lowestNote + BASE_OFFSET) % AVAILABLE_LINES;
-      const renderLine = (((actualNote - lowestNote + BASE_OFFSET) % AVAILABLE_LINES) + AVAILABLE_LINES) % AVAILABLE_LINES;
-      const altLine = (renderLine + SEMITONES_PER_OCTAVE) % AVAILABLE_LINES;
-
-      const finalLine = (altLine === null || Math.abs(renderLine - expectedLine) < Math.abs(altLine - expectedLine))
-        ? renderLine
-        : altLine;
+      const expectedLine = (((expected.pitch - lowestNote + BASE_OFFSET) % AVAILABLE_LINES) + AVAILABLE_LINES) % AVAILABLE_LINES;
+      
+      // Find the closest octave-shifted version of actual.note to expected.pitch
+      const diff = actual.note - expected.pitch;
+      const octaves = Math.round(diff / 12);
+      const closestActualNote = actual.note - octaves * 12;
+      
+      const renderLine = closestActualNote - lowestNote + BASE_OFFSET;
+      const finalLine = ((renderLine % AVAILABLE_LINES) + AVAILABLE_LINES) % AVAILABLE_LINES;
 
       const isSuccessful = actual.time >= expected.beat &&
         actual.time < expected.beat + expected.length &&
@@ -357,7 +365,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
           ctx.restore();
         } else {
           // Normal/Golden note
-          const expectedLine = (note.pitch - lineMetric.lowestNote + BASE_OFFSET) % AVAILABLE_LINES;
+          const expectedLine = (((note.pitch - lineMetric.lowestNote + BASE_OFFSET) % AVAILABLE_LINES) + AVAILABLE_LINES) % AVAILABLE_LINES;
           const isGold = note.type === '*';
           const innerColor = isGold ? GOLDEN_NOTE_INNER_COLOUR : adjustColor(player.colour, 60);
           const outerColor = isGold ? GOLDEN_NOTE_OUTLINE_COLOUR : adjustColor(player.colour, -30);
