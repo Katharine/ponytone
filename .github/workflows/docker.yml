@@ -42,7 +42,7 @@ jobs:
           tags: |
             type=ref,event=tag
             type=ref,event=branch
-            type=sha,prefix=sha-
+            type=sha,prefix=g
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
 
