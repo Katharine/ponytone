@@ -36,9 +36,8 @@ body {
 
 .mic-page-html {
   min-height: 100dvh !important;
-  background: linear-gradient(to bottom, #0d0a16 0%, #150f24 50%, #08050e 100%) no-repeat center center fixed !important;
-  background-size: cover !important;
-  background-color: #0d0a16 !important; /* Top gradient color for status bar */
+  background: #e0f2fe !important;
+  background-color: #e0f2fe !important; /* Matches top/bottom areas outside safe areas */
   overscroll-behavior: none !important;
 }
 

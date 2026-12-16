@@ -21,10 +21,10 @@ export const MicActive: React.FC<MicActiveProps> = ({
       {assignedPartName && assignedPartName !== 'Solo' && (
         <div style={{
           fontSize: '15px',
-          color: '#c084fc',
+          color: 'var(--text-secondary)',
           fontWeight: 'bold',
-          background: 'rgba(192, 132, 252, 0.1)',
-          border: '1px solid rgba(192, 132, 252, 0.2)',
+          background: 'rgba(141, 90, 151, 0.08)',
+          border: '1px solid rgba(141, 90, 151, 0.2)',
           padding: '8px 16px',
           borderRadius: '12px',
           marginBottom: '20px',
@@ -45,8 +45,8 @@ export const MicActive: React.FC<MicActiveProps> = ({
           borderRadius: '50%',
           border: 'none',
           background: isMicActive
-            ? 'linear-gradient(135deg, #ef4444, #b91c1c)'
-            : 'linear-gradient(135deg, #c084fc, #6366f1)',
+            ? 'linear-gradient(135deg, var(--accent-rose), #9d174d)'
+            : 'var(--accent-gradient)',
           color: '#fff',
           display: 'flex',
           flexDirection: 'column',
@@ -54,8 +54,8 @@ export const MicActive: React.FC<MicActiveProps> = ({
           justifyContent: 'center',
           cursor: status === 'connected' ? 'pointer' : 'not-allowed',
           boxShadow: isMicActive
-            ? '0 0 40px rgba(239, 68, 68, 0.4)'
-            : '0 0 40px rgba(192, 132, 252, 0.3)',
+            ? '0 10px 30px rgba(219, 39, 119, 0.3)'
+            : '0 10px 30px rgba(141, 90, 151, 0.2)',
           transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
           transform: isMicActive ? 'scale(1.05)' : 'scale(1)',
           opacity: status === 'connected' ? 1 : 0.5,

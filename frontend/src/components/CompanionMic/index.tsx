@@ -60,7 +60,7 @@ export const CompanionMic: React.FC<CompanionMicProps> = ({ partyId }) => {
       alignItems: 'center',
       minHeight: '100dvh',
       width: '100%',
-      color: '#fff',
+      color: 'var(--text-primary)',
       fontFamily: FONT,
       boxSizing: 'border-box'
     }}>
@@ -75,8 +75,8 @@ export const CompanionMic: React.FC<CompanionMicProps> = ({ partyId }) => {
         {/* Header */}
         <div style={{ textAlign: 'center', marginBottom: '20px' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', marginBottom: '8px' }}>
-            <Smartphone size={32} style={{ color: '#c084fc' }} />
-            <h1 style={{ margin: 0, fontSize: '28px', fontWeight: 'bold', background: 'linear-gradient(to right, #c084fc, #6366f1)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+            <Smartphone size={32} style={{ color: 'var(--accent-purple)' }} />
+            <h1 style={{ margin: 0, fontSize: '28px', fontWeight: 'bold', background: 'linear-gradient(135deg, var(--accent-purple) 0%, var(--accent-indigo) 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
               Ponytone
             </h1>
           </div>
@@ -89,15 +89,16 @@ export const CompanionMic: React.FC<CompanionMicProps> = ({ partyId }) => {
           gap: '8px',
           padding: '8px 16px',
           borderRadius: '20px',
-          background: 'rgba(255, 255, 255, 0.05)',
-          border: '1px solid rgba(255, 255, 255, 0.1)',
+          background: 'var(--glass-bg)',
+          border: '1px solid var(--glass-border)',
+          boxShadow: 'var(--shadow-premium)',
           marginBottom: '30px',
           fontSize: '14px',
         }}>
           {status === 'connected' ? (
             <>
-              <Wifi size={16} style={{ color: '#4ade80' }} />
-              <span style={{ color: '#4ade80', fontFamily: FONT }}>Connected to Server</span>
+              <Wifi size={16} style={{ color: '#15803d' }} />
+              <span style={{ color: '#15803d', fontFamily: FONT, fontWeight: '600' }}>Connected to Server</span>
             </>
           ) : status === 'connecting' ? (
             <>
@@ -105,16 +106,16 @@ export const CompanionMic: React.FC<CompanionMicProps> = ({ partyId }) => {
                 width: '12px',
                 height: '12px',
                 borderRadius: '50%',
-                border: '2px solid #fbbf24',
+                border: '2px solid #b45309',
                 borderTopColor: 'transparent',
                 animation: 'spin 1s linear infinite'
               }} />
-              <span style={{ color: '#fbbf24', fontFamily: FONT }}>Connecting...</span>
+              <span style={{ color: '#b45309', fontFamily: FONT, fontWeight: '600' }}>Connecting...</span>
             </>
           ) : (
             <>
-              <WifiOff size={16} style={{ color: '#f87171' }} />
-              <span style={{ color: '#f87171', fontFamily: FONT }}>Disconnected</span>
+              <WifiOff size={16} style={{ color: '#b91c1c' }} />
+              <span style={{ color: '#b91c1c', fontFamily: FONT, fontWeight: '600' }}>Disconnected</span>
             </>
           )}
         </div>
@@ -133,16 +134,17 @@ export const CompanionMic: React.FC<CompanionMicProps> = ({ partyId }) => {
             <div style={{
               padding: '8px 16px',
               borderRadius: '20px',
-              background: 'rgba(192, 132, 252, 0.1)',
-              border: '1px solid rgba(192, 132, 252, 0.2)',
+              background: 'rgba(141, 90, 151, 0.08)',
+              border: '1px solid rgba(141, 90, 151, 0.2)',
+              boxShadow: 'var(--shadow-premium)',
               marginBottom: '30px',
               fontSize: '15px',
               fontWeight: 'bold',
-              color: '#e9d5ff',
+              color: 'var(--text-secondary)',
               textAlign: 'center',
               fontFamily: FONT
             }}>
-              <span>Playing as: <span style={{ color: '#fff' }}>{registeredNick}</span></span>
+              <span>Playing as: <span style={{ color: 'var(--text-primary)' }}>{registeredNick}</span></span>
             </div>
 
             {isSongLoading ? (
@@ -189,7 +191,7 @@ export const CompanionMic: React.FC<CompanionMicProps> = ({ partyId }) => {
                 marginTop: '20px',
                 background: 'none',
                 border: 'none',
-                color: '#a1a1aa',
+                color: 'var(--text-secondary)',
                 fontSize: '13px',
                 textDecoration: 'underline',
                 cursor: 'pointer',

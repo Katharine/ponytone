@@ -20,18 +20,19 @@ export const MicRegister: React.FC<MicRegisterProps> = ({
     <div style={{
       width: '100%',
       maxWidth: '360px',
-      background: 'rgba(255, 255, 255, 0.03)',
-      border: '1px solid rgba(255, 255, 255, 0.08)',
+      background: 'var(--glass-bg)',
+      border: '1px solid var(--glass-border)',
       borderRadius: '24px',
       padding: '24px',
-      backdropFilter: 'blur(10px)',
+      backdropFilter: 'blur(16px)',
+      boxShadow: 'var(--shadow-premium)',
       boxSizing: 'border-box'
     }}>
       <div style={{ marginBottom: '20px' }}>
-        <h3 style={{ margin: '0 0 16px 0', fontSize: '18px', display: 'flex', alignItems: 'center', gap: '8px', color: '#c084fc', fontFamily: font }}>
+        <h3 style={{ margin: '0 0 16px 0', fontSize: '18px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--accent-purple)', fontFamily: font, fontWeight: 'bold' }}>
           <User size={18} /> Join as New Player
         </h3>
-        <p style={{ fontSize: '13px', color: '#a1a1aa', margin: '-8px 0 16px 0', fontFamily: font }}>
+        <p style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: '-8px 0 16px 0', fontFamily: font, lineHeight: '1.4' }}>
           Sing as your own independent player. Your score will appear separately on the TV.
         </p>
         <div style={{ display: 'flex', gap: '8px' }}>
@@ -45,9 +46,9 @@ export const MicRegister: React.FC<MicRegisterProps> = ({
               flex: 1,
               padding: '12px 16px',
               borderRadius: '12px',
-              border: '1px solid rgba(255, 255, 255, 0.15)',
-              background: 'rgba(0, 0, 0, 0.2)',
-              color: '#fff',
+              border: '1px solid rgba(141, 90, 151, 0.15)',
+              background: 'rgba(255, 255, 255, 0.65)',
+              color: 'var(--text-primary)',
               fontSize: '16px',
               outline: 'none',
               fontFamily: font
@@ -60,7 +61,7 @@ export const MicRegister: React.FC<MicRegisterProps> = ({
               padding: '12px 20px',
               borderRadius: '12px',
               border: 'none',
-              background: 'linear-gradient(135deg, #c084fc, #6366f1)',
+              background: 'linear-gradient(135deg, var(--accent-purple) 0%, var(--accent-indigo) 100%)',
               color: '#fff',
               fontSize: '14px',
               fontWeight: 'bold',
