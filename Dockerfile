@@ -26,9 +26,6 @@ COPY --from=backend-builder /app/server /app/server
 COPY --from=backend-builder /app/importmlk /app/importmlk
 COPY --from=frontend-builder /app/frontend/dist /app/frontend/dist
 
-# Copy the seed database from the repository root
-COPY db.sqlite3 /app/seed-db.sqlite3
-
 # Set environment variables
 ENV PORT=8080
 ENV STATIC_DIR=/app/frontend/dist
@@ -36,5 +33,4 @@ ENV DB_PATH=/data/db.sqlite3
 
 EXPOSE 8080
 
-# Check if DB exists in volume, if not, copy seed DB, then run server
-CMD ["sh", "-c", "if [ ! -f /data/db.sqlite3 ]; then cp /app/seed-db.sqlite3 /data/db.sqlite3; fi; exec /app/server"]
+CMD ["/app/server"]
