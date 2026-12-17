@@ -21,7 +21,7 @@ RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -o /app/importmlk c
 # --- Stage 3: Final runtime container for target platform ---
 FROM alpine:latest
 LABEL org.opencontainers.image.source="https://github.com/Katharine/ponytone"
-RUN apk add --no-cache sqlite libc6-compat ca-certificates
+RUN apk add --no-cache ca-certificates
 WORKDIR /app
 COPY --from=backend-builder /app/server /app/server
 COPY --from=backend-builder /app/importmlk /app/importmlk
