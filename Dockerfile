@@ -19,9 +19,8 @@ RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -o /app/server main
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -o /app/importmlk cmd/importmlk/main.go
 
 # --- Stage 3: Final runtime container for target platform ---
-FROM alpine:latest
+FROM gcr.io/distroless/static
 LABEL org.opencontainers.image.source="https://github.com/Katharine/ponytone"
-RUN apk add --no-cache ca-certificates
 WORKDIR /app
 COPY --from=backend-builder /app/server /app/server
 COPY --from=backend-builder /app/importmlk /app/importmlk
